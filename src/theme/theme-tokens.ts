@@ -66,40 +66,40 @@ export const BrandTokens = {
 
   /** Light palette (slate / blue). */
   light: {
-    background: "#f8fafc",
-    surface: "#f1f5f9",
-    surfaceStrong: "#ffffff",
+    background: "#f9fafb",
+    surface: "#f3f4f6",
+    surfaceStrong: "#e5e7eb",
     card: "#ffffff",
-    border: "#e2e8f0",
-    textMain: "#0f172a",
-    textMuted: "#64748b",
-    primary: "#2563eb",
+    border: "#d1d5db",
+    textMain: "#030712",
+    textMuted: "#4b5563",
+    primary: "#4f46e5",
     primaryForeground: "#ffffff",
     accent: "#6366f1",
     success: "#16a34a",
     error: "#dc2626",
     warning: "#d97706",
     info: "#2563eb",
-    switchTrack: "#cbd5e1",
+    switchTrack: "#d1d5db",
   } satisfies ColorPalette,
 
   /** Dark palette — same keys, dark-optimized values. */
   dark: {
-    background: "#0f172a",
-    surface: "#1e293b",
-    surfaceStrong: "#334155",
-    card: "#1e293b",
-    border: "#334155",
-    textMain: "#f8fafc",
-    textMuted: "#94a3b8",
-    primary: "#3b82f6",
+    background: "#030712", // gray 950
+    surface: "#111827", // gray 900
+    surfaceStrong: "#1f2937", // gray 800
+    card: "#111827", // gray 900
+    border: "#1f2937",
+    textMain: "#f3f4f6",
+    textMuted: "#9ca3af",
+    primary: "#6366f1",
     primaryForeground: "#ffffff",
     accent: "#818cf8",
     success: "#4ade80",
     error: "#f87171",
     warning: "#fbbf24",
     info: "#60a5fa",
-    switchTrack: "#475569",
+    switchTrack: "#4b5563",
   } satisfies ColorPalette,
 } as const;
 
