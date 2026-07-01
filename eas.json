@@ -6,7 +6,15 @@
   "build": {
     "development": {
       "developmentClient": true,
-      "distribution": "internal"
+      "distribution": "internal",
+      "env": {
+        "APP_NAME": "Inventory App",
+        "APP_SLUG": "inventory-app",
+        "APP_SCHEME": "inventory-app",
+        "IOS_BUNDLE_IDENTIFIER": "com.eratas.inventory-app",
+        "ANDROID_PACKAGE": "com.eratas.inventory-app",
+        "EAS_PROJECT_ID": "e96efd68-9ac1-47d5-a3cc-6d0885ac7500"
+      }
     },
     "preview": {
       "distribution": "internal"
