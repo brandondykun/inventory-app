@@ -1,0 +1,54 @@
+const { BrandTokens } = require("./src/theme/theme-tokens.ts");
+
+/**
+ * Colors are mapped to CSS variables (`var(--color-*)`) so the palette can flip
+ * between light/dark at runtime — the root layout defines those variables via
+ * NativeWind's `vars()`. Geometry (radius, fonts) is static, so it's pulled
+ * straight from the tokens at build time.
+ *
+ * @type {import('tailwindcss').Config}
+ */
+module.exports = {
+  content: ["./src/**/*.{js,jsx,ts,tsx}"],
+  presets: [require("nativewind/preset")],
+  // Class-based dark mode (not the default `media`) so the app can drive the
+  // color scheme manually via `colorScheme.set()` in `useThemeSync`.
+  darkMode: "class",
+  theme: {
+    extend: {
+      colors: {
+        background: "var(--color-background)",
+        surface: {
+          DEFAULT: "var(--color-surface)",
+          strong: "var(--color-surface-strong)",
+        },
+        card: "var(--color-card)",
+        border: "var(--color-border)",
+        text: {
+          DEFAULT: "var(--color-text-main)",
+          muted: "var(--color-text-muted)",
+        },
+        primary: {
+          DEFAULT: "var(--color-primary)",
+          foreground: "var(--color-primary-foreground)",
+        },
+        accent: "var(--color-accent)",
+        success: "var(--color-success)",
+        error: "var(--color-error)",
+        warning: "var(--color-warning)",
+        info: "var(--color-info)",
+      },
+      borderRadius: {
+        "brand-btn": BrandTokens.borderRadius.button,
+        "brand-card": BrandTokens.borderRadius.card,
+        "brand-input": BrandTokens.borderRadius.input,
+        "brand-toast": BrandTokens.borderRadius.toast,
+      },
+      fontFamily: {
+        "brand-heading": [BrandTokens.fonts.heading],
+        "brand-body": [BrandTokens.fonts.body],
+      },
+    },
+  },
+  plugins: [],
+};

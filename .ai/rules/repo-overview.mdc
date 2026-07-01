@@ -1,0 +1,26 @@
+---
+description: High-level overview of the repo — always on.
+alwaysApply: true
+---
+
+# Repository overview
+
+Expo / React Native client (TypeScript, NativeWind/Tailwind).
+
+## Layout (`src/`)
+
+- `app/` — Expo Router routes/screens
+- `features/` — feature modules
+- `components/` — shared UI components
+- `api/` — backend client and data fetching
+- `hooks/` — reusable hooks
+- `stores/` — state management
+- `lib/` — utilities and integrations
+- `config/` — app configuration
+- `theme/` — design tokens and styling
+
+## Conventions
+
+- Target Expo SDK 56 — read the exact versioned docs at
+  https://docs.expo.dev/versions/v56.0.0/ before writing any code.
+- Common scripts: `npm run start`, `ios`, `android`, `web`, `lint`.
