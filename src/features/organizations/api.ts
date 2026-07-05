@@ -1,0 +1,26 @@
+import { apiClient } from "@/api/client";
+
+import type {
+  CreateOrganizationRequest,
+  Organization,
+  Paginated,
+} from "./types";
+
+/** List the current user's organizations (paginated, membership-scoped). */
+export async function fetchOrganizations(): Promise<Paginated<Organization>> {
+  const { data } = await apiClient.get<Paginated<Organization>>(
+    "/api/organizations/",
+  );
+  return data;
+}
+
+/** Create an organization; the requester becomes its owner/admin. */
+export async function createOrganization(
+  payload: CreateOrganizationRequest,
+): Promise<Organization> {
+  const { data } = await apiClient.post<Organization>(
+    "/api/organizations/",
+    payload,
+  );
+  return data;
+}
