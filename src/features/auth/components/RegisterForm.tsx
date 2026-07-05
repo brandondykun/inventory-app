@@ -1,10 +1,12 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Lock, Mail, User } from "lucide-react-native";
 import { Controller, useForm } from "react-hook-form";
 import { View } from "react-native";
 
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { TextInput } from "@/components/ui/TextInput";
+import { useThemeColors } from "@/hooks/useThemeColors";
 import { getErrorMessage } from "@/lib/api-error";
 
 import { useRegisterMutation } from "../mutations";
@@ -12,6 +14,7 @@ import { registerSchema, type RegisterInput } from "../schemas";
 
 /** Sign-up form. Submitting registers the account and signs the user in. */
 export function RegisterForm() {
+  const colors = useThemeColors();
   const registerMutation = useRegisterMutation();
   const { control, handleSubmit, formState } = useForm<RegisterInput>({
     resolver: zodResolver(registerSchema),
@@ -38,6 +41,7 @@ export function RegisterForm() {
           render={({ field: { onChange, onBlur, value } }) => (
             <TextInput
               label="First name"
+              icon={<User size={16} color={colors.textMuted} />}
               value={value}
               onChangeText={onChange}
               onBlur={onBlur}
@@ -72,6 +76,7 @@ export function RegisterForm() {
           render={({ field: { onChange, onBlur, value } }) => (
             <TextInput
               label="Email"
+              icon={<Mail size={16} color={colors.textMuted} />}
               value={value}
               onChangeText={onChange}
               onBlur={onBlur}
@@ -90,11 +95,12 @@ export function RegisterForm() {
           render={({ field: { onChange, onBlur, value } }) => (
             <TextInput
               label="Password"
+              icon={<Lock size={16} color={colors.textMuted} />}
               value={value}
               onChangeText={onChange}
               onBlur={onBlur}
               error={formState.errors.password?.message}
-              placeholder="At least 8 characters"
+              placeholder="••••••••"
               secureTextEntry
               autoComplete="new-password"
               textContentType="newPassword"
@@ -107,11 +113,12 @@ export function RegisterForm() {
           render={({ field: { onChange, onBlur, value } }) => (
             <TextInput
               label="Confirm password"
+              icon={<Lock size={16} color={colors.textMuted} />}
               value={value}
               onChangeText={onChange}
               onBlur={onBlur}
               error={formState.errors.confirmPassword?.message}
-              placeholder="Re-enter your password"
+              placeholder="••••••••"
               secureTextEntry
               autoComplete="new-password"
               textContentType="newPassword"

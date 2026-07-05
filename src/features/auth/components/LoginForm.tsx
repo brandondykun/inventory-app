@@ -1,10 +1,12 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Lock, Mail } from "lucide-react-native";
 import { Controller, useForm } from "react-hook-form";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { TextInput } from "@/components/ui/TextInput";
+import { useThemeColors } from "@/hooks/useThemeColors";
 import { getErrorMessage } from "@/lib/api-error";
 
 import { useLoginMutation } from "../mutations";
@@ -12,6 +14,7 @@ import { loginSchema, type LoginInput } from "../schemas";
 
 /** Email/password login form. Submitting signs the user in via the mutation. */
 export function LoginForm() {
+  const colors = useThemeColors();
   const loginMutation = useLoginMutation();
   const { control, handleSubmit, formState } = useForm<LoginInput>({
     resolver: zodResolver(loginSchema),
@@ -31,7 +34,8 @@ export function LoginForm() {
           name="email"
           render={({ field: { onChange, onBlur, value } }) => (
             <TextInput
-              label="Email"
+              label="Work email"
+              icon={<Mail size={16} color={colors.textMuted} />}
               value={value}
               onChangeText={onChange}
               onBlur={onBlur}
@@ -51,6 +55,7 @@ export function LoginForm() {
           render={({ field: { onChange, onBlur, value } }) => (
             <TextInput
               label="Password"
+              icon={<Lock size={16} color={colors.textMuted} />}
               value={value}
               onChangeText={onChange}
               onBlur={onBlur}
@@ -64,6 +69,13 @@ export function LoginForm() {
             />
           )}
         />
+
+        {/* Placeholder — wire up once a password-reset flow exists. */}
+        <Pressable className="self-end" hitSlop={8}>
+          <Text tone="primary" variant="bodySmall" className="font-semibold">
+            Forgot password?
+          </Text>
+        </Pressable>
       </View>
 
       {loginMutation.isError ? (
@@ -73,7 +85,7 @@ export function LoginForm() {
       ) : null}
 
       <Button
-        label="Log in"
+        label="Sign in"
         onPress={onSubmit}
         loading={loginMutation.isPending}
       />
