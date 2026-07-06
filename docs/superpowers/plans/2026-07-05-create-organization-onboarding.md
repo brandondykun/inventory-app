@@ -23,8 +23,7 @@ Every task's requirements implicitly include this section.
   - `Button` (`@/components/ui/Button`): props `label` (NOT `title`), `variant?`, `loading?`, plus `PressableProps` (`onPress`, `disabled`). `disabled || loading` greys + disables.
   - `TextInput` (`@/components/ui/TextInput`): props `label?`, `error?`, `icon?` (leading, inside field), plus all RN `TextInputProps` (`value`, `onChangeText`, `onBlur`, `placeholder`, etc.). No `leftIcon`, no `onChange`.
   - `Text` (`@/components/ui/Text`): props `variant` (`h1`,`h2`,`label`,`bodySmall`,…), `tone` (`default`,`muted`,`primary`,`error`,…), `className`.
-- **Commits → Conventional Commits** (`commits` skill), `feat:` for these. End every commit body with:
-  `Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>`
+- **Commits → Conventional Commits** (`commits` skill), `feat:` for these. Do NOT add a `Co-Authored-By: Claude ...` trailer.
 
 ## Backend contract (already exists — do not change)
 
@@ -151,8 +150,6 @@ feat: add organizations data contracts and API client
 
 Types (Organization, Paginated, CreateOrganizationRequest), the Zod
 create schema, and the fetch/create functions over the shared apiClient.
-
-Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>
 EOF
 )"
 ```
@@ -244,8 +241,6 @@ feat: add organizations query and create mutation
 
 useOrganizationsQuery (enabled-gated org-existence check) and
 useCreateOrganizationMutation that invalidates the org list on success.
-
-Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>
 EOF
 )"
 ```
@@ -358,8 +353,6 @@ feat: support multiline in shared TextInput
 Adds a non-breaking multiline branch (taller container, top-aligned text
 and icon) so textarea fields can reuse the themed input. Single-line
 callers are unchanged.
-
-Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>
 EOF
 )"
 ```
@@ -636,8 +629,6 @@ Themed recreation of the create-org mockup (hero, tip card with
 tap-to-fill chips, required name, optional description, sign-out escape
 hatch) wired to RHF + Zod and the create mutation, in a new (onboarding)
 route group.
-
-Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>
 EOF
 )"
 ```
@@ -813,8 +804,6 @@ RootNavigator now holds the splash for the post-login org check and adds
 an onboarding branch: signed-in users with no organization see the
 create-org screen; others enter the app. A retry screen covers a failed
 check.
-
-Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>
 EOF
 )"
 ```
