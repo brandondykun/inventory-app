@@ -26,3 +26,23 @@ export interface InventoryUnit {
   created_at: string; // ISO 8601
   updated_at: string; // ISO 8601
 }
+
+/**
+ * Payload for creating an inventory unit. `unit_type` (a `UnitType` UUID) is
+ * required by the product even though the model allows null; `description` is
+ * omitted when blank rather than sent empty.
+ */
+export interface CreateInventoryUnitRequest {
+  name: string;
+  unit_type: string;
+  description?: string;
+}
+
+/**
+ * Payload for creating a unit type. `name` is required and must be unique within
+ * the organization; `description` is optional.
+ */
+export interface CreateUnitTypeRequest {
+  name: string;
+  description?: string;
+}

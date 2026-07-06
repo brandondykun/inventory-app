@@ -1,3 +1,4 @@
+import { BottomSheetTextInput } from "@gorhom/bottom-sheet";
 import { Eye, EyeOff } from "lucide-react-native";
 import { useColorScheme } from "nativewind";
 import { useRef, useState, type ReactNode } from "react";
@@ -40,6 +41,12 @@ export interface TextInputProps extends RNTextInputProps {
   error?: string;
   /** Optional element rendered inside the input, to the left of the text. */
   icon?: ReactNode;
+  /**
+   * Render the gorhom `BottomSheetTextInput` instead of the plain RN input, so
+   * the keyboard shifts the sheet to keep this field visible. Use only for
+   * inputs inside a `BottomSheet`.
+   */
+  bottomSheet?: boolean;
 }
 
 export function TextInput({
@@ -47,10 +54,16 @@ export function TextInput({
   error,
   icon,
   secureTextEntry,
+  bottomSheet = false,
   ...props
 }: TextInputProps) {
   const { colorScheme } = useColorScheme();
   const colors = useThemeColors();
+  // Cast to the RN input type for JSX; BottomSheetTextInput accepts the same
+  // props and forwards its ref to the underlying TextInput.
+  const InputComponent = (
+    bottomSheet ? BottomSheetTextInput : RNTextInput
+  ) as typeof RNTextInput;
   const inputRef = useRef<RNTextInput>(null);
   const [isFocused, setIsFocused] = useState(false);
   // When the field is a password (`secureTextEntry`), let the user reveal the
@@ -89,7 +102,7 @@ export function TextInput({
           {icon}
         </View>
       ) : null}
-      <RNTextInput
+      <InputComponent
         ref={inputRef}
         className="flex-1 text-text"
         placeholderTextColor={`${placeholderColor}B3`}
@@ -111,6 +124,9 @@ export function TextInput({
         // still wins via the array merge.
         style={[
           { fontSize: 16 },
+          // NativeWind's className doesn't reach the third-party sheet input, so
+          // set the fill/flex and text color imperatively for that variant.
+          bottomSheet ? { flex: 1, color: colors.textMain } : null,
           isMultiline ? { textAlignVertical: "top" } : null,
           webHideOutline,
           props.style,

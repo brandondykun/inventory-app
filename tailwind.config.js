@@ -22,8 +22,14 @@ module.exports = {
           DEFAULT: "var(--color-surface)",
           strong: "var(--color-surface-strong)",
         },
-        card: "var(--color-card)",
-        border: "var(--color-border)",
+        card: {
+          DEFAULT: "var(--color-card)",
+          muted: "var(--color-card-muted)",
+        },
+        border: {
+          DEFAULT: "var(--color-border)",
+          strong: "var(--color-border-strong)",
+        },
         text: {
           DEFAULT: "var(--color-text-main)",
           muted: "var(--color-text-muted)",
@@ -31,6 +37,8 @@ module.exports = {
         primary: {
           DEFAULT: "var(--color-primary)",
           foreground: "var(--color-primary-foreground)",
+          soft: "var(--color-primary-soft)",
+          muted: "var(--color-primary-muted)",
         },
         accent: "var(--color-accent)",
         success: "var(--color-success)",

@@ -1,7 +1,12 @@
 import { apiClient } from "@/api/client";
 import type { Paginated } from "@/features/organizations/types";
 
-import type { InventoryUnit, UnitType } from "./types";
+import type {
+  CreateInventoryUnitRequest,
+  CreateUnitTypeRequest,
+  InventoryUnit,
+  UnitType,
+} from "./types";
 
 /** Units are paged; the list screen loads more as you scroll. */
 export const UNITS_PAGE_SIZE = 25;
@@ -19,6 +24,22 @@ export async function fetchInventoryUnits(
 }
 
 /**
+ * Create an inventory unit ("location") in an organization. POSTs to the same
+ * collection the list reads from (the `InventoryUnitListCreateView`), returning
+ * the created unit.
+ */
+export async function createInventoryUnit(
+  orgId: string,
+  payload: CreateInventoryUnitRequest,
+): Promise<InventoryUnit> {
+  const { data } = await apiClient.post<InventoryUnit>(
+    `/api/organizations/${orgId}/units/`,
+    payload,
+  );
+  return data;
+}
+
+/**
  * All of an organization's unit types, used to label each unit's category.
  * Types are few per org, so a single large page is fetched rather than paged.
  */
@@ -28,6 +49,21 @@ export async function fetchUnitTypes(
   const { data } = await apiClient.get<Paginated<UnitType>>(
     `/api/organizations/${orgId}/unit-types/`,
     { params: { page_size: 100 } },
+  );
+  return data;
+}
+
+/**
+ * Create a unit type in an organization (POSTs to the `UnitTypeListCreateView`).
+ * The name must be unique within the org; a duplicate returns a 400.
+ */
+export async function createUnitType(
+  orgId: string,
+  payload: CreateUnitTypeRequest,
+): Promise<UnitType> {
+  const { data } = await apiClient.post<UnitType>(
+    `/api/organizations/${orgId}/unit-types/`,
+    payload,
   );
   return data;
 }

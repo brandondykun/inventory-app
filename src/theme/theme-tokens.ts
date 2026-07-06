@@ -28,8 +28,13 @@ export interface ColorPalette {
   surfaceStrong: string;
   /** Elevated container background (cards, sheets, toasts). */
   card: string;
+  /** Subordinate card fill — one step of contrast from `card`, for cards/rows
+   * resting on a sheet (e.g. option cards). Stays light in light mode. */
+  cardMuted: string;
   /** Hairline borders and dividers. */
   border: string;
+  /** More visible border for raised surfaces (sits above `surfaceStrong`). */
+  borderStrong: string;
   /** Primary text. */
   textMain: string;
   /** Secondary / de-emphasized text. */
@@ -38,6 +43,10 @@ export interface ColorPalette {
   primary: string;
   /** Text/icon color on top of `primary`. */
   primaryForeground: string;
+  /** Subtle primary-tinted fill for selected/active containers. */
+  primarySoft: string;
+  /** Stronger primary-tinted fill for icon tiles, badges, and chips. */
+  primaryMuted: string;
   /** Secondary brand accent. */
   accent: string;
   /** Status colors. */
@@ -70,11 +79,15 @@ export const BrandTokens = {
     surface: "#f3f4f6",
     surfaceStrong: "#e5e7eb",
     card: "#ffffff",
+    cardMuted: "#f3f4f6", // gray 100 — subtle raised fill on the white sheet
     border: "#d1d5db",
+    borderStrong: "#cbd5e1", // slate 300 — visible on cardMuted (#f3f4f6)
     textMain: "#030712",
     textMuted: "#4b5563",
     primary: "#4f46e5",
     primaryForeground: "#ffffff",
+    primarySoft: "#eef2ff", // indigo 50
+    primaryMuted: "#c7d2fe", // indigo 200 — a distinct chip on light cards
     accent: "#6366f1",
     success: "#16a34a",
     error: "#dc2626",
@@ -89,11 +102,15 @@ export const BrandTokens = {
     surface: "#111827", // gray 900
     surfaceStrong: "#1f2937", // gray 800
     card: "#111827", // gray 900
+    cardMuted: "#1f2937", // gray 800 — raised off the near-black sheet
     border: "#1f2937",
+    borderStrong: "#374151", // gray 700 — visible on cardMuted (#1f2937)
     textMain: "#f3f4f6",
     textMuted: "#9ca3af",
     primary: "#6366f1",
     primaryForeground: "#ffffff",
+    primarySoft: "#1b1e3b", // dark navy-indigo tint over the near-black bg
+    primaryMuted: "#312e81", // indigo 900
     accent: "#818cf8",
     success: "#4ade80",
     error: "#f87171",
