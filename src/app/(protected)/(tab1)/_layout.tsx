@@ -1,9 +1,63 @@
-import { Stack } from "expo-router";
+import { Link, Stack } from "expo-router";
+import { Plus } from "lucide-react-native";
+import { Pressable } from "react-native";
+
+import { useThemeColors } from "@/hooks/useThemeColors";
 
 /**
- * Stack for Tab 1. Add more screens to the `(tab1)` group and they'll push on
- * top of `index` while keeping the tab bar visible.
+ * Stack for the Inventory tab. Screens pushed here (location detail, create)
+ * keep the tab bar visible and get the native header — including its back
+ * button — from this navigator.
+ *
+ * Header colors are set at the navigator level (not per-screen) so they're on
+ * the route descriptor before the push transition runs; setting them from
+ * inside a screen flashes the default light header for a frame. Mirrors the
+ * root Stack in `src/app/_layout.tsx`.
  */
 export default function Tab1Layout() {
-  return <Stack screenOptions={{ headerShown: false }} />;
+  const colors = useThemeColors();
+
+  return (
+    <Stack
+      screenOptions={{
+        headerBackButtonDisplayMode: "minimal",
+        headerStyle: {
+          backgroundColor: colors.background,
+        },
+        headerTintColor: colors.primary,
+        headerTitleStyle: { color: colors.textMain },
+      }}
+    >
+      <Stack.Screen
+        name="index"
+        options={{
+          title: "Inventory",
+          headerRight: () => <AddLocationButton />,
+        }}
+      />
+      <Stack.Screen name="locations/[id]" options={{ title: "Location" }} />
+      <Stack.Screen
+        name="locations/create"
+        options={{ title: "Add location" }}
+      />
+    </Stack>
+  );
+}
+
+/** Header action that opens the create-location screen. */
+function AddLocationButton() {
+  const colors = useThemeColors();
+
+  return (
+    <Link href="/locations/create" asChild>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Add location"
+        hitSlop={8}
+        className="p-1 active:opacity-60"
+      >
+        <Plus size={24} color={colors.primary} />
+      </Pressable>
+    </Link>
+  );
 }

@@ -28,18 +28,21 @@ export default function ProtectedTabsLayout() {
     <ThemeProvider value={navTheme}>
       <NativeTabs>
         <NativeTabs.Trigger name="(tab1)">
-          <NativeTabs.Trigger.Icon sf="house" md="home" />
-          <NativeTabs.Trigger.Label>Tab 1</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Icon sf="archivebox" md="inventory_2" />
+          <NativeTabs.Trigger.Label>Inventory</NativeTabs.Trigger.Label>
         </NativeTabs.Trigger>
 
         <NativeTabs.Trigger name="(tab2)">
-          <NativeTabs.Trigger.Icon sf="square.grid.2x2" md="grid_view" />
-          <NativeTabs.Trigger.Label>Tab 2</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Icon sf="person.2" md="group" />
+          <NativeTabs.Trigger.Label>Team</NativeTabs.Trigger.Label>
         </NativeTabs.Trigger>
 
         <NativeTabs.Trigger name="(tab3)">
-          <NativeTabs.Trigger.Icon sf="person" md="person" />
-          <NativeTabs.Trigger.Label>Tab 3</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Icon
+            sf="person.crop.circle"
+            md="account_circle"
+          />
+          <NativeTabs.Trigger.Label>Profile</NativeTabs.Trigger.Label>
         </NativeTabs.Trigger>
       </NativeTabs>
     </ThemeProvider>

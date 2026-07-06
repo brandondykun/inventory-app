@@ -1,21 +1,50 @@
 import { View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 
+import { ThemeToggle } from "@/components/ThemeToggle";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
 import { Text } from "@/components/ui/Text";
+import { useAuth, useLogoutMutation } from "@/features/auth";
 
-export default function Tab3Screen() {
+export default function ProfileScreen() {
+  const { user } = useAuth();
+  const logoutMutation = useLogoutMutation();
+
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={["top"]}>
-      <View className="flex-1 items-center justify-center gap-2 px-6">
-        <Text variant="overline" tone="primary">
-          Tab 3
-        </Text>
-        <Text variant="h2">Tab 3</Text>
-        <Text tone="muted" className="text-center">
-          This tab is ready for its own stack of screens. Add screens to the
-          `(tab3)` group and push to them from here.
-        </Text>
+    <View className="flex-1 bg-background">
+      <View className="w-full max-w-2xl flex-1 gap-6 self-center px-6 pt-4">
+        {user?.first_name && <Text variant="h2">Hi, {user.first_name}</Text>}
+
+        <Card>
+          <Card.Header>
+            <Text variant="title">Account</Text>
+          </Card.Header>
+          <Card.Content>
+            <Row label="Name" value={user?.full_name || "—"} />
+            <Row label="Email" value={user?.email ?? "—"} />
+          </Card.Content>
+        </Card>
+
+        <View className="gap-3">
+          <ThemeToggle />
+          <Button
+            label="Log out"
+            onPress={() => logoutMutation.mutate()}
+            loading={logoutMutation.isPending}
+          />
+        </View>
       </View>
-    </SafeAreaView>
+    </View>
+  );
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <View className="flex-row items-center justify-between">
+      <Text variant="bodySmall" tone="muted">
+        {label}
+      </Text>
+      <Text variant="bodySmall">{value}</Text>
+    </View>
   );
 }

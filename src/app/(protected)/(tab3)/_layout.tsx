@@ -1,9 +1,25 @@
 import { Stack } from "expo-router";
 
+import { useThemeColors } from "@/hooks/useThemeColors";
+
 /**
- * Stack for Tab 3. Add more screens to the `(tab3)` group and they'll push on
- * top of `index` while keeping the tab bar visible.
+ * Stack for the Profile tab. Header colors are set at the navigator level
+ * (mirrors the Inventory tab and the root Stack) so pushed screens get a themed
+ * native header and back button without a first-frame flash.
  */
 export default function Tab3Layout() {
-  return <Stack screenOptions={{ headerShown: false }} />;
+  const colors = useThemeColors();
+
+  return (
+    <Stack
+      screenOptions={{
+        headerBackButtonDisplayMode: "minimal",
+        headerStyle: { backgroundColor: colors.background },
+        headerTintColor: colors.textMain,
+        headerTitleStyle: { color: colors.textMain },
+      }}
+    >
+      <Stack.Screen name="index" options={{ title: "Profile" }} />
+    </Stack>
+  );
 }
