@@ -7,8 +7,9 @@ description: >-
   server state; do NOT hand-roll useEffect+useState fetching, axios-in-component
   calls, or store server data in Zustand/Context. Covers the shared queryClient,
   the api.ts → queries.ts/mutations.ts feature layering, query keys,
-  invalidation, and error handling. Invoke before adding any networked data,
-  even if the user just says "fetch X" or "save Y."
+  invalidation, pagination (infinite lists + FlashList), and error handling.
+  Invoke before adding any networked data, even if the user just says "fetch X"
+  or "save Y."
 ---
 
 # Data fetching (TanStack React Query)
@@ -59,6 +60,75 @@ export function useMe() {
 - Don't pass try/catch'd values — let the `queryFn` throw; React Query surfaces
   it on `error`.
 
+## Paginated reads — `useInfiniteQuery` + FlashList
+
+Any endpoint that returns the DRF page envelope
+(`{ count, next, previous, results }` — the `Paginated<T>` type) is a paginated
+read. Do **not** load a single page and map it (it silently truncates at the
+page size); use `useInfiniteQuery` and render with **FlashList**
+(`@shopify/flash-list`) so more pages load on scroll. Reference implementation:
+`src/features/inventory` (`api.ts`, `queries.ts`, `(tab1)/index.tsx`).
+
+**`api.ts`** — take a page number and pass `page` / `page_size`:
+
+```ts
+export const UNITS_PAGE_SIZE = 25;
+
+export async function fetchInventoryUnits(orgId: string, page: number) {
+  const { data } = await apiClient.get<Paginated<InventoryUnit>>(
+    `/api/organizations/${orgId}/units/`,
+    { params: { page, page_size: UNITS_PAGE_SIZE } },
+  );
+  return data;
+}
+```
+
+**`queries.ts`** — advance the page while the envelope has a `next`, stop on the
+last page. Same feature-namespaced key as a normal read:
+
+```ts
+export function useInventoryUnitsQuery(orgId: string | undefined) {
+  return useInfiniteQuery({
+    queryKey: inventoryKeys.units(orgId ?? ""),
+    queryFn: ({ pageParam }) => fetchInventoryUnits(orgId as string, pageParam),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage, _allPages, lastPageParam) =>
+      lastPage.next ? lastPageParam + 1 : undefined,
+    enabled: !!orgId,
+  });
+}
+```
+
+**Component** — flatten `data.pages`, drive the list off `hasNextPage` /
+`fetchNextPage` / `isFetchingNextPage`:
+
+```tsx
+const units = data?.pages.flatMap((p) => p.results) ?? [];
+const totalCount = data?.pages[0]?.count ?? units.length; // total, not loaded
+
+<FlashList
+  data={units}
+  keyExtractor={(item) => item.id}
+  renderItem={({ item }) => <LocationCard {...item} />}
+  onEndReached={() => {
+    if (hasNextPage && !isFetchingNextPage) fetchNextPage();
+  }}
+  onEndReachedThreshold={0.5}
+  ListFooterComponent={isFetchingNextPage ? <Spinner /> : null}
+/>;
+```
+
+- **FlashList v2** needs a height-bounded parent (`flex-1`); no
+  `estimatedItemSize`. Pass `ListHeaderComponent` as a stable **element**
+  (`<Header … />`), not an inline `() => <Header/>`, or a `TextInput` inside it
+  loses focus on every keystroke. Put empty/loading/error UI in
+  `ListEmptyComponent`, and reserve bottom room for the tab bar via
+  `contentContainerStyle` (`paddingBottom: insets.bottom + …`).
+- Show `count` from the envelope for totals — `results.length` is only what's
+  loaded so far.
+- Client-side filtering (search) only sees loaded pages; if the endpoint has no
+  `?search=`, say so and filter what's loaded (see the inventory screen).
+
 ## Writes — `useMutation`
 
 ```tsx
@@ -95,5 +165,7 @@ export function useUpdateProfile() {
 - Server data fetched/mutated **only** through a React Query hook.
 - Endpoint function lives in `<feature>/api.ts`; hook in `queries.ts`/`mutations.ts`.
 - Structured, feature-namespaced query key from a shared `keys` object.
+- Paginated (`{ count, next, previous, results }`) endpoints use
+  `useInfiniteQuery` + FlashList — never a single-page `useQuery` + `.map`.
 - Writes invalidate the keys they affect.
 - Errors shown via `getErrorMessage`.
