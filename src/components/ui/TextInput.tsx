@@ -46,6 +46,9 @@ export function TextInput({
   // plain text via the trailing eye toggle. Hidden while obscured.
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const isPassword = Boolean(secureTextEntry);
+  // Multiline fields (e.g. a description textarea) can't live in the fixed-height
+  // single-line row; grow the container and top-align instead.
+  const isMultiline = Boolean(props.multiline);
   // Imperative prop (not a className), so read the muted token directly.
   const placeholderColor =
     colorScheme === "dark"
@@ -71,9 +74,15 @@ export function TextInput({
       {/* Row container holds the border/background so the optional icon sits
           inside the field, left of the text. */}
       <View
-        className={`h-12 flex-row items-center rounded-brand-input border bg-surface px-4 ${stateClass}`}
+        className={`flex-row rounded-brand-input border bg-surface px-4 ${
+          isMultiline ? "min-h-[112px] items-start py-3" : "h-12 items-center"
+        } ${stateClass}`}
       >
-        {icon ? <View className="mr-2 shrink-0">{icon}</View> : null}
+        {icon ? (
+          <View className={`mr-2 shrink-0 ${isMultiline ? "mt-0.5" : ""}`}>
+            {icon}
+          </View>
+        ) : null}
         <RNTextInput
           className="flex-1 text-text"
           placeholderTextColor={placeholderColor}
@@ -93,7 +102,12 @@ export function TextInput({
           // jump down on the first keystroke. Set the font size on its own (no
           // lineHeight) so the text stays vertically centered. Caller `style`
           // still wins via the array merge.
-          style={[{ fontSize: 16 }, webHideOutline, props.style]}
+          style={[
+            { fontSize: 16 },
+            isMultiline ? { textAlignVertical: "top" } : null,
+            webHideOutline,
+            props.style,
+          ]}
         />
         {isPassword ? (
           <Pressable
