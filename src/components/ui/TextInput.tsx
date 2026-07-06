@@ -1,6 +1,6 @@
 import { Eye, EyeOff } from "lucide-react-native";
 import { useColorScheme } from "nativewind";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import {
   Platform,
   Pressable,
@@ -8,6 +8,7 @@ import {
   View,
   type TextInputProps as RNTextInputProps,
   type TextStyle,
+  type ViewStyle,
 } from "react-native";
 
 import { useThemeColors } from "@/hooks/useThemeColors";
@@ -23,6 +24,15 @@ import { Text } from "./Text";
 const webHideOutline =
   Platform.OS === "web"
     ? ({ outlineStyle: "none" } as unknown as TextStyle)
+    : undefined;
+
+// The multiline wrapper is a Pressable (so tapping the empty area focuses the
+// input). On web that would otherwise paint a pointer cursor over a text field;
+// force the text caret so it still reads as an input. `cursor` is a web-only
+// style react-native-web understands but RN's types don't, hence the cast.
+const webTextCursor =
+  Platform.OS === "web"
+    ? ({ cursor: "text" } as unknown as ViewStyle)
     : undefined;
 
 export interface TextInputProps extends RNTextInputProps {
@@ -41,6 +51,7 @@ export function TextInput({
 }: TextInputProps) {
   const { colorScheme } = useColorScheme();
   const colors = useThemeColors();
+  const inputRef = useRef<RNTextInput>(null);
   const [isFocused, setIsFocused] = useState(false);
   // When the field is a password (`secureTextEntry`), let the user reveal the
   // plain text via the trailing eye toggle. Hidden while obscured.
@@ -64,6 +75,69 @@ export function TextInput({
       ? "border-primary"
       : "border-border";
 
+  // Row container holds the border/background so the optional icon sits inside
+  // the field, left of the text. Shared by the single-line and multiline
+  // branches below.
+  const containerClassName = `flex-row rounded-brand-input border bg-surface px-4 ${
+    isMultiline ? "min-h-[112px] items-start py-3" : "h-12 items-center"
+  } ${stateClass}`;
+
+  const fieldContent = (
+    <>
+      {icon ? (
+        <View className={`mr-2 shrink-0${isMultiline ? " mt-0.5" : ""}`}>
+          {icon}
+        </View>
+      ) : null}
+      <RNTextInput
+        ref={inputRef}
+        className="flex-1 text-text"
+        placeholderTextColor={`${placeholderColor}B3`}
+        {...props}
+        // A revealed password field must turn off `secureTextEntry`; when the
+        // field isn't a password this is just `false`.
+        secureTextEntry={isPassword && !isPasswordVisible}
+        onFocus={(e) => {
+          setIsFocused(true);
+          props.onFocus?.(e);
+        }}
+        onBlur={(e) => {
+          setIsFocused(false);
+          props.onBlur?.(e);
+        }}
+        // `text-base` also sets lineHeight: 24, which makes single-line text
+        // jump down on the first keystroke. Set the font size on its own (no
+        // lineHeight) so the text stays vertically centered. Caller `style`
+        // still wins via the array merge.
+        style={[
+          { fontSize: 16 },
+          isMultiline ? { textAlignVertical: "top" } : null,
+          webHideOutline,
+          props.style,
+        ]}
+      />
+      {isPassword ? (
+        <Pressable
+          // Keep focus on the input when toggling on web instead of letting
+          // the button steal it.
+          onPress={() => setIsPasswordVisible((v) => !v)}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={
+            isPasswordVisible ? "Hide password" : "Show password"
+          }
+          className="ml-2 shrink-0 rounded-full p-1 opacity-70 hover:opacity-100 active:opacity-100"
+        >
+          {isPasswordVisible ? (
+            <EyeOff size={20} color={colors.textMuted} />
+          ) : (
+            <Eye size={20} color={colors.textMuted} />
+          )}
+        </Pressable>
+      ) : null}
+    </>
+  );
+
   return (
     <View className="gap-1.5">
       {label ? (
@@ -71,64 +145,25 @@ export function TextInput({
           {label}
         </Text>
       ) : null}
-      {/* Row container holds the border/background so the optional icon sits
-          inside the field, left of the text. */}
-      <View
-        className={`flex-row rounded-brand-input border bg-surface px-4 ${
-          isMultiline ? "min-h-[112px] items-start py-3" : "h-12 items-center"
-        } ${stateClass}`}
-      >
-        {icon ? (
-          <View className={`mr-2 shrink-0${isMultiline ? " mt-0.5" : ""}`}>
-            {icon}
-          </View>
-        ) : null}
-        <RNTextInput
-          className="flex-1 text-text"
-          placeholderTextColor={`${placeholderColor}B3`}
-          {...props}
-          // A revealed password field must turn off `secureTextEntry`; when the
-          // field isn't a password this is just `false`.
-          secureTextEntry={isPassword && !isPasswordVisible}
-          onFocus={(e) => {
-            setIsFocused(true);
-            props.onFocus?.(e);
-          }}
-          onBlur={(e) => {
-            setIsFocused(false);
-            props.onBlur?.(e);
-          }}
-          // `text-base` also sets lineHeight: 24, which makes single-line text
-          // jump down on the first keystroke. Set the font size on its own (no
-          // lineHeight) so the text stays vertically centered. Caller `style`
-          // still wins via the array merge.
-          style={[
-            { fontSize: 16 },
-            isMultiline ? { textAlignVertical: "top" } : null,
-            webHideOutline,
-            props.style,
-          ]}
-        />
-        {isPassword ? (
-          <Pressable
-            // Keep focus on the input when toggling on web instead of letting
-            // the button steal it.
-            onPress={() => setIsPasswordVisible((v) => !v)}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel={
-              isPasswordVisible ? "Hide password" : "Show password"
-            }
-            className="ml-2 shrink-0 rounded-full p-1 opacity-70 hover:opacity-100 active:opacity-100"
-          >
-            {isPasswordVisible ? (
-              <EyeOff size={20} color={colors.textMuted} />
-            ) : (
-              <Eye size={20} color={colors.textMuted} />
-            )}
-          </Pressable>
-        ) : null}
-      </View>
+      {isMultiline ? (
+        // A multiline input sizes to its text, so the empty space below the
+        // placeholder belongs to this wrapper, not the input — tapping there
+        // (the obvious target) would otherwise do nothing. Make the wrapper
+        // press-to-focus so any tap in the field focuses the input. Single-line
+        // fields fill their row already and need no wrapper handler.
+        // `accessible={false}` keeps the inner input as the sole a11y control
+        // instead of grouping the wrapper into a single focusable node.
+        <Pressable
+          onPress={() => inputRef.current?.focus()}
+          accessible={false}
+          className={containerClassName}
+          style={webTextCursor}
+        >
+          {fieldContent}
+        </Pressable>
+      ) : (
+        <View className={containerClassName}>{fieldContent}</View>
+      )}
       {error ? (
         <Text variant="bodySmall" tone="error">
           {error}
