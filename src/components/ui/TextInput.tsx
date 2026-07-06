@@ -85,7 +85,7 @@ export function TextInput({
         ) : null}
         <RNTextInput
           className="flex-1 text-text"
-          placeholderTextColor={placeholderColor}
+          placeholderTextColor={`${placeholderColor}B3`}
           {...props}
           // A revealed password field must turn off `secureTextEntry`; when the
           // field isn't a password this is just `false`.
