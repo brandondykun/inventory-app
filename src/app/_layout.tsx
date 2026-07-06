@@ -16,6 +16,8 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { ToastProvider } from "@/components/ui/Toast";
 import { AuthProvider, useAuth } from "@/features/auth";
+import { OrganizationGateError } from "@/features/organizations/components/OrganizationGateError";
+import { useOrganizationsQuery } from "@/features/organizations/queries";
 import { useNavigationTheme } from "@/hooks/useNavigationTheme";
 import { useThemeColors } from "@/hooks/useThemeColors";
 import { useThemeSync } from "@/hooks/useThemeSync";
@@ -93,7 +95,16 @@ function RootNavigator() {
   // its own provider too — see `(protected)/_layout.tsx`.)
   const navTheme = useNavigationTheme();
 
-  const ready = status !== "loading" && hydrated;
+  const signedIn = status === "signedIn";
+  // Only fetch once signed in; disabled while signed out (a disabled query still
+  // reports `isPending`, hence the `!signedIn` guard on `ready` below).
+  const orgQuery = useOrganizationsQuery({ enabled: signedIn });
+
+  // Hold the splash until the session/theme are restored AND — when signed in —
+  // the org-existence check has resolved, so onboarding never flashes before an
+  // existing org is confirmed.
+  const ready =
+    status !== "loading" && hydrated && (!signedIn || !orgQuery.isPending);
 
   useEffect(() => {
     if (ready) {
@@ -101,12 +112,17 @@ function RootNavigator() {
     }
   }, [ready]);
 
-  // While restoring the session / theme, keep the splash screen visible.
+  // While restoring session/theme or checking orgs, keep the splash visible.
   if (!ready) {
     return null;
   }
 
-  const signedIn = status === "signedIn";
+  // The org check failed (e.g. offline). Don't route blind — offer a retry.
+  if (signedIn && orgQuery.isError) {
+    return <OrganizationGateError onRetry={() => orgQuery.refetch()} />;
+  }
+
+  const hasOrganization = (orgQuery.data?.count ?? 0) > 0;
 
   return (
     <ThemeProvider value={navTheme}>
@@ -131,8 +147,13 @@ function RootNavigator() {
           <Stack.Screen name="(auth)/register" />
         </Stack.Protected>
 
-        {/* Protected routes — only reachable while signed in. */}
-        <Stack.Protected guard={signedIn}>
+        {/* Signed in but no organization yet — onboarding gate. */}
+        <Stack.Protected guard={signedIn && !hasOrganization}>
+          <Stack.Screen name="(onboarding)" />
+        </Stack.Protected>
+
+        {/* Signed in with an organization — the main app. */}
+        <Stack.Protected guard={signedIn && hasOrganization}>
           <Stack.Screen name="(protected)" />
         </Stack.Protected>
       </Stack>
