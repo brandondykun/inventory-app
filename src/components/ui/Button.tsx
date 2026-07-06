@@ -1,3 +1,4 @@
+import { type ReactNode } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -6,11 +7,20 @@ import {
 } from "react-native";
 
 type Variant = "primary" | "secondary" | "ghost";
+type IconPosition = "left" | "right";
 
 interface ButtonProps extends Omit<PressableProps, "children"> {
   label: string;
   variant?: Variant;
   loading?: boolean;
+  /**
+   * Optional icon (e.g. a lucide element) rendered beside the label. Set the
+   * icon's own `size`/`color` on the element — the button doesn't recolor it,
+   * so match it to the variant (e.g. `colors.primaryForeground` on primary).
+   */
+  icon?: ReactNode;
+  /** Which side of the label the icon sits on. Defaults to "left". */
+  iconPosition?: IconPosition;
 }
 
 const containerStyles: Record<Variant, string> = {
@@ -29,6 +39,8 @@ export function Button({
   label,
   variant = "primary",
   loading = false,
+  icon,
+  iconPosition = "left",
   disabled,
   ...props
 }: ButtonProps) {
@@ -38,7 +50,7 @@ export function Button({
     <Pressable
       accessibilityRole="button"
       disabled={isDisabled}
-      className={`h-12 flex-row items-center justify-center rounded-brand-btn px-4 ${containerStyles[variant]} ${
+      className={`h-12 flex-row items-center justify-center gap-2 rounded-brand-btn px-4 ${containerStyles[variant]} ${
         isDisabled ? "opacity-50" : ""
       }`}
       {...props}
@@ -46,9 +58,13 @@ export function Button({
       {loading ? (
         <ActivityIndicator color={variant === "primary" ? "#fff" : "#64748b"} />
       ) : (
-        <Text className={`text-base font-semibold ${labelStyles[variant]}`}>
-          {label}
-        </Text>
+        <>
+          {iconPosition === "left" && icon}
+          <Text className={`text-base font-semibold ${labelStyles[variant]}`}>
+            {label}
+          </Text>
+          {iconPosition === "right" && icon}
+        </>
       )}
     </Pressable>
   );
