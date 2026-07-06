@@ -90,8 +90,8 @@ export default function CreateOrganizationScreen() {
               <View className="flex-row gap-2">
                 <Lightbulb size={18} color={colors.accent} />
                 <Text tone="muted" variant="bodySmall" className="flex-1">
-                  Make it your household, company, or business. Not sure? Try one
-                  of these:
+                  Make it your household, company, or business. Not sure? Try
+                  one of these:
                 </Text>
               </View>
               <View className="flex-row flex-wrap gap-2">
@@ -188,7 +188,11 @@ export default function CreateOrganizationScreen() {
                 onPress={() => logoutMutation.mutate()}
                 disabled={logoutMutation.isPending}
               >
-                <Text tone="muted" variant="bodySmall" className="font-semibold">
+                <Text
+                  tone="muted"
+                  variant="bodySmall"
+                  className="font-semibold"
+                >
                   Sign out
                 </Text>
               </Pressable>
