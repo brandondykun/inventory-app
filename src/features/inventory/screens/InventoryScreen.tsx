@@ -106,10 +106,17 @@ export function InventoryScreen() {
           }
           onEndReached={loadMore}
           onEndReachedThreshold={0.5}
+          // On by default in FlashList v2, it anchors to a visible item when the
+          // data changes. With search filtering that pins an item from the
+          // filtered view and scrolls the header (search input) off-screen when
+          // the query is cleared. This list is top-anchored and paginates at the
+          // bottom, so it doesn't need MVCP.
+          maintainVisibleContentPosition={{ disabled: true }}
           contentContainerStyle={{
-            paddingHorizontal: 24,
+            paddingHorizontal: 16,
             paddingTop: 16,
             paddingBottom: insets.bottom + 24,
+            flexGrow: 1,
           }}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
