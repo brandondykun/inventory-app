@@ -9,7 +9,14 @@ import { Text } from "@/components/ui/Text";
  * safely decide onboarding-vs-app without it, so offer a retry instead of
  * routing blind.
  */
-export function OrganizationGateError({ onRetry }: { onRetry: () => void }) {
+export function OrganizationGateError({
+  onRetry,
+  loading,
+}: {
+  onRetry: () => void;
+  /** Show in-flight feedback (spinner + disabled) while the retry is running. */
+  loading?: boolean;
+}) {
   return (
     <SafeAreaView
       className="flex-1 bg-background"
@@ -23,7 +30,7 @@ export function OrganizationGateError({ onRetry }: { onRetry: () => void }) {
           We couldn&apos;t check your organizations. Check your connection and
           try again.
         </Text>
-        <Button label="Try again" onPress={onRetry} />
+        <Button label="Try again" onPress={onRetry} loading={loading} />
       </View>
     </SafeAreaView>
   );

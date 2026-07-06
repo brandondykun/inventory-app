@@ -79,7 +79,7 @@ export function TextInput({
         } ${stateClass}`}
       >
         {icon ? (
-          <View className={`mr-2 shrink-0 ${isMultiline ? "mt-0.5" : ""}`}>
+          <View className={`mr-2 shrink-0${isMultiline ? " mt-0.5" : ""}`}>
             {icon}
           </View>
         ) : null}

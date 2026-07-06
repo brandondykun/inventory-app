@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { createContext, use, useEffect, useState, type ReactNode } from "react";
 import { Platform } from "react-native";
 
@@ -45,6 +46,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>("loading");
   const [user, setUser] = useState<User | null>(null);
+  const queryClient = useQueryClient();
 
   // Restore a session from the persisted refresh token on cold start.
   useEffect(() => {
@@ -101,9 +103,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setOnSessionExpired(() => {
       setUser(null);
       setStatus("signedOut");
+      // Drop any cached server state belonging to the expired session — same
+      // reason `useLogoutMutation` clears on manual logout. Without this, a
+      // stale org `count` (or other per-user data) can survive into the next
+      // user's session on this device and briefly route them to the wrong
+      // screen before the refetch corrects it.
+      queryClient.clear();
     });
     return () => setOnSessionExpired(() => {});
-  }, []);
+  }, [queryClient]);
 
   async function login(payload: LoginPayload) {
     const response = await authApi.login(payload);

@@ -158,7 +158,6 @@ export default function CreateOrganizationScreen() {
                       placeholder="What does this organization keep track of?"
                       multiline
                       numberOfLines={4}
-                      style={{ height: 96 }}
                     />
                   </View>
                 )}

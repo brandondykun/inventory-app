@@ -119,7 +119,12 @@ function RootNavigator() {
 
   // The org check failed (e.g. offline). Don't route blind — offer a retry.
   if (signedIn && orgQuery.isError) {
-    return <OrganizationGateError onRetry={() => orgQuery.refetch()} />;
+    return (
+      <OrganizationGateError
+        onRetry={() => orgQuery.refetch()}
+        loading={orgQuery.isFetching}
+      />
+    );
   }
 
   const hasOrganization = (orgQuery.data?.count ?? 0) > 0;
