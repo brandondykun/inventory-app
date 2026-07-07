@@ -16,7 +16,9 @@ export function LocationDetailHeader({
 }) {
   const meta = [
     unitTypeName,
-    `${itemCount} ${itemCount === 1 ? "item" : "items"}`,
+    itemCount === 0
+      ? "No items yet"
+      : `${itemCount} ${itemCount === 1 ? "item" : "items"}`,
   ].filter(Boolean);
   return (
     <View className="gap-1 px-4 pb-3 pt-2">

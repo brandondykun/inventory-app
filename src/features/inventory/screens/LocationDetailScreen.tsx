@@ -2,7 +2,7 @@ import { FlashList } from "@shopify/flash-list";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { Plus } from "lucide-react-native";
 import { useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/components/ui/Button";
@@ -58,12 +58,8 @@ export function LocationDetailScreen() {
       params: { parent: id, parentName: overview?.name ?? "" },
     });
 
-  const comingSoon = () =>
-    toast.show({
-      variant: "info",
-      title: "Coming soon",
-      message: "Adding items isn't ready yet.",
-    });
+  const comingSoon = (message: string) => () =>
+    toast.show({ variant: "info", title: "Coming soon", message });
 
   const isEmpty =
     !!overview && overview.items.length === 0 && overview.children.length === 0;
@@ -109,7 +105,10 @@ export function LocationDetailScreen() {
           <ActivityIndicator />
         </View>
       ) : isEmpty ? (
-        <>
+        <ScrollView
+          contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+          showsVerticalScrollIndicator={false}
+        >
           <LocationDetailHeader
             name={overview.name}
             unitTypeName={overview.unit_type?.name ?? null}
@@ -117,10 +116,13 @@ export function LocationDetailScreen() {
             belowParCount={overview.subtree_below_par_count}
           />
           <LocationDetailEmpty
-            onAddItems={comingSoon}
+            onAddItems={comingSoon("Adding items isn't ready yet.")}
             onCreateSubdivision={goCreateSubdivision}
+            onCreateParTemplate={comingSoon(
+              "Par templates aren't ready yet.",
+            )}
           />
-        </>
+        </ScrollView>
       ) : (
         <FlashList
           data={rows}

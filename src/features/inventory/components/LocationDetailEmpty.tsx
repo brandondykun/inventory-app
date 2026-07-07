@@ -1,32 +1,104 @@
-import { View } from "react-native";
+import {
+  Archive,
+  FolderPlus,
+  ListChecks,
+  ListPlus,
+  Plus,
+} from "lucide-react-native";
+import { Pressable, View } from "react-native";
 
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
+import { useThemeColors } from "@/hooks/useThemeColors";
 
-/** Shown when a unit has no items and no sub-units. */
+/**
+ * Shown when a unit has no items and no sub-units. Guides the first action three
+ * ways: add an item, subdivide the location, or set up a par template. Rendered
+ * inside the screen's ScrollView, so it sizes to content rather than filling.
+ */
 export function LocationDetailEmpty({
   onAddItems,
   onCreateSubdivision,
+  onCreateParTemplate,
 }: {
   onAddItems: () => void;
   onCreateSubdivision: () => void;
+  onCreateParTemplate: () => void;
 }) {
+  const colors = useThemeColors();
+
   return (
-    <View className="flex-1 items-center justify-center gap-4 px-8 py-16">
-      <Text variant="h3" className="text-center">
-        Nothing here yet
-      </Text>
-      <Text tone="muted" className="text-center">
-        Add items to this location, or divide it into sub-units to organize
-        where things live.
-      </Text>
-      <View className="w-full max-w-xs gap-3">
-        <Button label="Add items" variant="primary" onPress={onAddItems} />
-        <Button
-          label="Create a subdivision"
-          variant="secondary"
-          onPress={onCreateSubdivision}
-        />
+    <View className="gap-5 px-4 pt-2">
+      {/* Primary empty state: where items will appear. */}
+      <View className="items-center gap-4 rounded-brand-card border border-dashed border-border px-6 py-10">
+        <View className="h-20 w-20 items-center justify-center rounded-2xl bg-primary-soft">
+          <Archive size={32} color={colors.primary} />
+        </View>
+        <View className="gap-1.5">
+          <Text variant="h4" className="text-center">
+            Your items will display here
+          </Text>
+          <Text tone="muted" className="text-center">
+            Add the things you keep in this location and track their counts over
+            time.
+          </Text>
+        </View>
+        <View className="shadow-lg">
+          <Button
+            label="Add an item"
+            onPress={onAddItems}
+            icon={<Plus size={20} color={colors.primaryForeground} />}
+          />
+        </View>
+      </View>
+
+      {/* Secondary path: subdivide this location. */}
+      <Pressable
+        onPress={onCreateSubdivision}
+        accessibilityRole="button"
+        accessibilityLabel="Add a sub-unit"
+        className="flex-row items-center gap-3 rounded-brand-card border border-border bg-card px-4 py-4 active:opacity-70"
+      >
+        <View className="h-11 w-11 items-center justify-center rounded-xl bg-primary-soft">
+          <FolderPlus size={20} color={colors.primary} />
+        </View>
+        <View className="flex-1 gap-0.5">
+          <Text variant="body" className="font-semibold">
+            Add a sub-unit
+          </Text>
+          <Text variant="bodySmall" tone="muted">
+            Subdivide this location — like a closet in a room or a storage bin in
+            a vehicle.
+          </Text>
+        </View>
+        <Plus size={20} color={colors.textMuted} />
+      </Pressable>
+
+      {/* Par template callout. */}
+      <View className="gap-2">
+        <Text variant="overline" tone="muted" className="px-1">
+          Par template
+        </Text>
+        <View className="gap-4 rounded-brand-card border border-border bg-card p-4">
+          <View className="flex-row items-center gap-3">
+            <View className="h-11 w-11 items-center justify-center rounded-xl bg-primary-soft">
+              <ListChecks size={20} color={colors.primary} />
+            </View>
+            <Text variant="title" className="flex-1">
+              Create a par template
+            </Text>
+          </View>
+          <Text tone="muted">
+            A par template is the ideal list of everything that should be in this
+            location. Set target quantities once, and we&apos;ll flag anything
+            running low or missing during counts.
+          </Text>
+          <Button
+            label="Set up par template"
+            onPress={onCreateParTemplate}
+            icon={<ListPlus size={20} color={colors.primaryForeground} />}
+          />
+        </View>
       </View>
     </View>
   );
