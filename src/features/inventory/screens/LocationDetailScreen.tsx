@@ -1,0 +1,187 @@
+import { FlashList } from "@shopify/flash-list";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { Plus } from "lucide-react-native";
+import { useMemo, useState } from "react";
+import { ActivityIndicator, Pressable, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { Button } from "@/components/ui/Button";
+import { Text } from "@/components/ui/Text";
+import { useToast } from "@/components/ui/Toast";
+import { useActiveOrganization } from "@/features/organizations/hooks";
+import { useThemeColors } from "@/hooks/useThemeColors";
+import { getErrorMessage } from "@/lib/api-error";
+
+import { ItemRow } from "../components/ItemRow";
+import { KitRow } from "../components/KitRow";
+import { LocationDetailEmpty } from "../components/LocationDetailEmpty";
+import { LocationDetailHeader } from "../components/LocationDetailHeader";
+import { SubUnitCard } from "../components/SubUnitCard";
+import { useUnitOverviewQuery } from "../queries";
+import { buildDetailRows } from "./location-detail-rows";
+
+/**
+ * Location detail: one unit's direct items + link cards to its child units.
+ * Recursive — tapping a child card opens this same screen for that child. Header
+ * counts span the whole subtree so below-par is visible without drilling in.
+ */
+export function LocationDetailScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const colors = useThemeColors();
+  const insets = useSafeAreaInsets();
+  const router = useRouter();
+  const toast = useToast();
+  const { orgId } = useActiveOrganization();
+  const overviewQuery = useUnitOverviewQuery(orgId, id);
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
+
+  const overview = overviewQuery.data;
+  const rows = useMemo(
+    () =>
+      overview
+        ? buildDetailRows(overview.children, overview.items, expanded)
+        : [],
+    [overview, expanded],
+  );
+
+  const toggle = (itemId: string) =>
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      if (next.has(itemId)) next.delete(itemId);
+      else next.add(itemId);
+      return next;
+    });
+
+  const goCreateSubdivision = () =>
+    router.push({
+      pathname: "/locations/create-subdivision",
+      params: { parent: id, parentName: overview?.name ?? "" },
+    });
+
+  const comingSoon = () =>
+    toast.show({
+      variant: "info",
+      title: "Coming soon",
+      message: "Adding items isn't ready yet.",
+    });
+
+  const isEmpty =
+    !!overview && overview.items.length === 0 && overview.children.length === 0;
+
+  return (
+    <View className="flex-1 bg-background">
+      <Stack.Screen
+        options={{
+          title: overview?.name ?? "Location",
+          headerRight: () => (
+            <Pressable
+              onPress={goCreateSubdivision}
+              hitSlop={8}
+              className="active:opacity-60"
+            >
+              <Plus size={22} color={colors.textMain} />
+            </Pressable>
+          ),
+        }}
+      />
+
+      {overviewQuery.isPending ? (
+        <View className="flex-1 items-center justify-center">
+          <ActivityIndicator />
+        </View>
+      ) : overviewQuery.isError ? (
+        <View className="flex-1 items-center justify-center gap-4 px-8">
+          <Text tone="muted" className="text-center">
+            {getErrorMessage(overviewQuery.error)}
+          </Text>
+          <Button
+            label="Try again"
+            variant="secondary"
+            onPress={() => overviewQuery.refetch()}
+          />
+        </View>
+      ) : !overview ? (
+        // Defensive fallback: query has settled without pending/error but data
+        // isn't populated yet. Narrows `overview` for the branches below.
+        <View className="flex-1 items-center justify-center">
+          <ActivityIndicator />
+        </View>
+      ) : isEmpty ? (
+        <>
+          <LocationDetailHeader
+            name={overview.name}
+            unitTypeName={overview.unit_type?.name ?? null}
+            itemCount={overview.subtree_item_count}
+            belowParCount={overview.subtree_below_par_count}
+          />
+          <LocationDetailEmpty
+            onAddItems={comingSoon}
+            onCreateSubdivision={goCreateSubdivision}
+          />
+        </>
+      ) : (
+        <FlashList
+          data={rows}
+          keyExtractor={(row) => row.key}
+          renderItem={({ item: row, index }) => {
+            if (row.kind === "subunit") {
+              // Sub-unit cards are already self-contained bordered cards; a
+              // bottom margin gives visual room between them and the item
+              // block below.
+              return (
+                <View className="mb-3">
+                  <SubUnitCard data={row.data} />
+                </View>
+              );
+            }
+
+            // Contiguous item/kit/subitem rows read as one grouped card: side
+            // borders on every row, a top border + rounded corner on the
+            // first, and a rounded corner (plus trailing margin) on the
+            // last — each row's own bottom border completes the rest of the
+            // outline, and `overflow-hidden` clips the shape.
+            const isGroupStart =
+              index === 0 || rows[index - 1].kind === "subunit";
+            const isGroupEnd = index === rows.length - 1;
+            const groupClassName = [
+              "overflow-hidden border-x border-border",
+              isGroupStart ? "rounded-t-brand-card border-t" : "",
+              isGroupEnd ? "rounded-b-brand-card mb-3" : "",
+            ]
+              .filter(Boolean)
+              .join(" ");
+
+            const content =
+              row.kind === "subitem" ? (
+                <ItemRow data={row.data} nested />
+              ) : row.data.children.length > 0 ? (
+                <KitRow
+                  data={row.data}
+                  expanded={expanded.has(row.data.id)}
+                  onToggle={() => toggle(row.data.id)}
+                />
+              ) : (
+                <ItemRow data={row.data} />
+              );
+
+            return <View className={groupClassName}>{content}</View>;
+          }}
+          ListHeaderComponent={
+            <LocationDetailHeader
+              name={overview.name}
+              unitTypeName={overview.unit_type?.name ?? null}
+              itemCount={overview.subtree_item_count}
+              belowParCount={overview.subtree_below_par_count}
+            />
+          }
+          contentContainerStyle={{
+            paddingHorizontal: 16,
+            paddingTop: 8,
+            paddingBottom: insets.bottom + 24,
+          }}
+          showsVerticalScrollIndicator={false}
+        />
+      )}
+    </View>
+  );
+}
