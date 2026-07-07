@@ -77,6 +77,8 @@ export function LocationDetailScreen() {
             <Pressable
               onPress={goCreateSubdivision}
               hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Add subdivision"
               className="active:opacity-60"
             >
               <Plus size={22} color={colors.textMain} />

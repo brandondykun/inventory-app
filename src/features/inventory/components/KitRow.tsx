@@ -21,6 +21,8 @@ export function KitRow({
   return (
     <Pressable
       onPress={onToggle}
+      accessibilityRole="button"
+      accessibilityState={{ expanded }}
       className="flex-row items-center gap-3 border-b border-border bg-card px-4 py-3 active:opacity-70"
     >
       <View className="flex-1 gap-0.5">

@@ -42,7 +42,11 @@ export function formatQty(value: string): string {
 /** "2026-07-01" -> "Jul 26". */
 export function formatMonthYear(iso: string): string {
   const d = new Date(iso);
-  return d.toLocaleDateString(undefined, { month: "short", year: "2-digit" });
+  return d.toLocaleDateString(undefined, {
+    month: "short",
+    year: "2-digit",
+    timeZone: "UTC",
+  });
 }
 
 /** Subtitle for an item row: nearest expiry for expiration-tracked items,
