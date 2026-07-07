@@ -109,8 +109,8 @@ Org-scoped and membership-gated like the other unit endpoints (reuses
   lots), `0` when only a par line exists.
 - **`par` / `min`** = `par_quantity` / `min_quantity` from the par line where
   `scope_unit = this unit` (its root's `par_template`), `null` when none.
-- **`unit_of_measure`** = the par line's UoM if present, else the item's default,
-  else a stock lot's UoM.
+- **`unit_of_measure`** = the par line's UoM if present, else a stock lot's UoM,
+  else the item's default.
 - **`nearest_expiration`** = `min(expiration_date)` across the unit+item lots
   (expiration-tracked items only).
 - **`below_par`** (per item row) = an active `LOW_QUANTITY` alert exists for
