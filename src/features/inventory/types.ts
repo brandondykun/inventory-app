@@ -36,6 +36,7 @@ export interface CreateInventoryUnitRequest {
   name: string;
   unit_type: string;
   description?: string;
+  parent?: string; // set when creating a subdivision (nests the new unit)
 }
 
 /**

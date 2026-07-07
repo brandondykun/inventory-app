@@ -7,7 +7,7 @@ import { z } from "zod";
  */
 export const createLocationSchema = z.object({
   unitType: z.string().min(1, "Select a unit type"),
-  name: z.string().trim().min(1, "Location name is required").max(255),
+  name: z.string().trim().min(1, "Name is required").max(255),
   description: z.string().trim().max(1000).optional(),
 });
 

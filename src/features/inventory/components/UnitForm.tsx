@@ -1,0 +1,189 @@
+import { zodResolver } from "@hookform/resolvers/zod";
+import { MapPin } from "lucide-react-native";
+import { useRef } from "react";
+import { Controller, useForm } from "react-hook-form";
+import { Pressable, View } from "react-native";
+
+import { Button } from "@/components/ui/Button";
+import { Text } from "@/components/ui/Text";
+import { TextInput } from "@/components/ui/TextInput";
+import { useToast } from "@/components/ui/Toast";
+import { useThemeColors } from "@/hooks/useThemeColors";
+
+import {
+  CreateUnitTypeSheet,
+  type CreateUnitTypeSheetRef,
+} from "./CreateUnitTypeSheet";
+import { UnitTypePicker } from "./UnitTypePicker";
+import { useUnitTypesQuery } from "../queries";
+import { createLocationSchema, type CreateLocationInput } from "../schemas";
+
+export interface UnitFormValues {
+  name: string;
+  unitType: string;
+  description?: string;
+}
+
+export interface UnitFormProps {
+  orgId: string | undefined;
+  introCopy: string;
+  nameLabel: string;
+  namePlaceholder: string;
+  submitLabel: string;
+  submitting: boolean;
+  errorMessage?: string | null;
+  onSubmit: (values: UnitFormValues) => void;
+}
+
+/** Shared unit form: unit-type picker (with inline create), name, description.
+ *  Powers both create-location and create-subdivision. */
+export function UnitForm({
+  orgId,
+  introCopy,
+  nameLabel,
+  namePlaceholder,
+  submitLabel,
+  submitting,
+  errorMessage,
+  onSubmit,
+}: UnitFormProps) {
+  const colors = useThemeColors();
+  const toast = useToast();
+  const unitTypesQuery = useUnitTypesQuery(orgId);
+  const unitTypeSheetRef = useRef<CreateUnitTypeSheetRef>(null);
+
+  const { control, handleSubmit, formState, setValue } =
+    useForm<CreateLocationInput>({
+      resolver: zodResolver(createLocationSchema),
+      defaultValues: { unitType: "", name: "", description: "" },
+      mode: "onChange",
+    });
+
+  const handleUnitTypeCreated = (unitType: { id: string }) => {
+    setValue("unitType", unitType.id, {
+      shouldValidate: true,
+      shouldDirty: true,
+    });
+    toast.show({
+      variant: "success",
+      title: "Success",
+      message: "Unit type created",
+    });
+  };
+
+  const submit = handleSubmit((values) => {
+    const description = values.description?.trim();
+    onSubmit({
+      name: values.name.trim(),
+      unitType: values.unitType,
+      ...(description ? { description } : {}),
+    });
+  });
+
+  return (
+    <>
+      <View className="w-full max-w-md gap-6 self-center">
+        <Text tone="muted">{introCopy}</Text>
+
+        <View className="gap-4">
+          <View className="gap-2">
+            <Controller
+              control={control}
+              name="unitType"
+              render={({ field: { onChange, value } }) => (
+                <UnitTypePicker
+                  value={value}
+                  onChange={onChange}
+                  unitTypes={unitTypesQuery.data?.results ?? []}
+                  isPending={unitTypesQuery.isPending && !!orgId}
+                  isError={unitTypesQuery.isError}
+                  error={formState.errors.unitType?.message}
+                  onCreateType={() => unitTypeSheetRef.current?.present()}
+                />
+              )}
+            />
+            <Pressable
+              accessibilityRole="button"
+              hitSlop={4}
+              onPress={() => unitTypeSheetRef.current?.present()}
+              className="self-start active:opacity-70"
+            >
+              <Text variant="bodySmall" tone="muted">
+                Don&apos;t see the unit type you need?{" "}
+                <Text
+                  variant="bodySmall"
+                  tone="primary"
+                  className="font-semibold"
+                >
+                  Create a new type
+                </Text>
+              </Text>
+            </Pressable>
+          </View>
+
+          <Controller
+            control={control}
+            name="name"
+            render={({ field: { onChange, onBlur, value } }) => (
+              <TextInput
+                label={nameLabel}
+                icon={<MapPin size={16} color={colors.textMuted} />}
+                value={value}
+                onChangeText={onChange}
+                onBlur={onBlur}
+                error={formState.errors.name?.message}
+                placeholder={namePlaceholder}
+                autoCapitalize="words"
+                returnKeyType="next"
+              />
+            )}
+          />
+
+          <Controller
+            control={control}
+            name="description"
+            render={({ field: { onChange, onBlur, value } }) => (
+              <View className="gap-1.5">
+                <Text variant="label" tone="muted">
+                  Description
+                  <Text variant="label" tone="muted" className="opacity-60">
+                    {" "}
+                    (Optional)
+                  </Text>
+                </Text>
+                <TextInput
+                  value={value}
+                  onChangeText={onChange}
+                  onBlur={onBlur}
+                  error={formState.errors.description?.message}
+                  placeholder="What's kept here, or how to find it?"
+                  multiline
+                  numberOfLines={4}
+                />
+              </View>
+            )}
+          />
+        </View>
+
+        {errorMessage ? (
+          <Text variant="bodySmall" tone="error">
+            {errorMessage}
+          </Text>
+        ) : null}
+
+        <Button
+          label={submitLabel}
+          onPress={submit}
+          loading={submitting}
+          disabled={!formState.isValid || !orgId}
+        />
+      </View>
+
+      <CreateUnitTypeSheet
+        ref={unitTypeSheetRef}
+        orgId={orgId}
+        onCreated={handleUnitTypeCreated}
+      />
+    </>
+  );
+}

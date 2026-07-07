@@ -40,6 +40,10 @@ export default function Tab1Layout() {
         name="locations/create"
         options={{ title: "Add location" }}
       />
+      <Stack.Screen
+        name="locations/create-subdivision"
+        options={{ title: "New subdivision" }}
+      />
     </Stack>
   );
 }

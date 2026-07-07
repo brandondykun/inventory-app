@@ -11,19 +11,29 @@ import type {
 } from "./types";
 
 /**
- * Create an inventory unit ("location") in the given organization. On success,
- * invalidate that org's units list so the Inventory screen refetches and shows
- * the new location. Idle until an org id is known.
+ * Create an inventory unit ("location" or, when `parent` is set, a nested
+ * "subdivision") in the given organization. On success, invalidate that org's
+ * units list so the Inventory screen refetches and shows the new unit; when
+ * the unit was created under a parent, also invalidate the parent's overview
+ * so its detail screen shows the new child card and updated counts. Idle
+ * until an org id is known.
  */
 export function useCreateInventoryUnitMutation(orgId: string | undefined) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (payload: CreateInventoryUnitRequest) =>
       createInventoryUnit(orgId as string, payload),
-    onSuccess: () =>
+    onSuccess: (created) => {
       queryClient.invalidateQueries({
         queryKey: inventoryKeys.units(orgId ?? ""),
-      }),
+      });
+      // A subdivision changes its parent's detail (new card + counts).
+      if (created.parent) {
+        queryClient.invalidateQueries({
+          queryKey: inventoryKeys.overview(orgId ?? "", created.parent),
+        });
+      }
+    },
   });
 }
 
@@ -42,7 +52,11 @@ export function useCreateUnitTypeMutation(orgId: string | undefined) {
       const key = inventoryKeys.unitTypes(orgId ?? "");
       queryClient.setQueryData<Paginated<UnitType>>(key, (prev) =>
         prev
-          ? { ...prev, count: prev.count + 1, results: [...prev.results, created] }
+          ? {
+              ...prev,
+              count: prev.count + 1,
+              results: [...prev.results, created],
+            }
           : prev,
       );
       queryClient.invalidateQueries({ queryKey: key });
