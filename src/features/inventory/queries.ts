@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 
-import { fetchInventoryUnits, fetchUnitTypes } from "./api";
+import { fetchInventoryUnits, fetchUnitOverview, fetchUnitTypes } from "./api";
 
 /** Feature-namespaced query keys — reads and invalidations share these. */
 export const inventoryKeys = {
@@ -8,6 +8,8 @@ export const inventoryKeys = {
   units: (orgId: string) => [...inventoryKeys.all, "units", orgId] as const,
   unitTypes: (orgId: string) =>
     [...inventoryKeys.all, "unit-types", orgId] as const,
+  overview: (orgId: string, unitId: string) =>
+    [...inventoryKeys.all, "overview", orgId, unitId] as const,
 };
 
 /**
@@ -34,5 +36,18 @@ export function useUnitTypesQuery(orgId: string | undefined) {
     queryKey: inventoryKeys.unitTypes(orgId ?? ""),
     queryFn: () => fetchUnitTypes(orgId as string),
     enabled: !!orgId,
+  });
+}
+
+/** One unit's aggregated overview (items + child units). Idle until both an org
+ *  id and a unit id are known. */
+export function useUnitOverviewQuery(
+  orgId: string | undefined,
+  unitId: string | undefined,
+) {
+  return useQuery({
+    queryKey: inventoryKeys.overview(orgId ?? "", unitId ?? ""),
+    queryFn: () => fetchUnitOverview(orgId as string, unitId as string),
+    enabled: !!orgId && !!unitId,
   });
 }

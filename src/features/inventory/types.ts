@@ -46,3 +46,62 @@ export interface CreateUnitTypeRequest {
   name: string;
   description?: string;
 }
+
+/** A unit-type reference expanded to id + name (overview payloads). */
+export interface UnitTypeRef {
+  id: string;
+  name: string;
+}
+
+/** A unit-of-measure reference expanded for display. */
+export interface UomRef {
+  id: string;
+  abbreviation: string;
+  name: string;
+}
+
+/**
+ * One item held directly in a unit, as returned by the overview endpoint.
+ * Quantities are decimal strings (DRF). `children` nests sub-items (Item.parent);
+ * a non-empty `children` marks a container/kit row. `par` is null when the item
+ * has stock but no par line here.
+ */
+export interface OverviewItem {
+  id: string;
+  name: string;
+  sku: string;
+  description: string;
+  tracks_expiration: boolean;
+  on_hand: string;
+  par: string | null;
+  min: string | null;
+  unit_of_measure: UomRef | null;
+  nearest_expiration: string | null; // ISO date
+  below_par: boolean;
+  children: OverviewItem[];
+}
+
+/** A direct child unit summarized for a link card. Counts are direct-only; the
+ *  below-par count spans the child's whole subtree. */
+export interface SubUnitSummary {
+  id: string;
+  name: string;
+  unit_type: UnitTypeRef | null;
+  direct_item_count: number;
+  direct_subunit_count: number;
+  below_par_count: number;
+}
+
+/** Aggregated payload for the location-detail screen. Header counts
+ *  (`subtree_*`) span this unit's whole subtree; `items`/`children` are direct. */
+export interface UnitOverview {
+  id: string;
+  name: string;
+  description: string;
+  unit_type: UnitTypeRef | null;
+  parent: string | null;
+  subtree_item_count: number;
+  subtree_below_par_count: number;
+  children: SubUnitSummary[];
+  items: OverviewItem[];
+}

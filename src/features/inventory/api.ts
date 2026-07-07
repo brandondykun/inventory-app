@@ -5,6 +5,7 @@ import type {
   CreateInventoryUnitRequest,
   CreateUnitTypeRequest,
   InventoryUnit,
+  UnitOverview,
   UnitType,
 } from "./types";
 
@@ -64,6 +65,20 @@ export async function createUnitType(
   const { data } = await apiClient.post<UnitType>(
     `/api/organizations/${orgId}/unit-types/`,
     payload,
+  );
+  return data;
+}
+
+/**
+ * Aggregated overview of one unit for the location-detail screen: basics,
+ * subtree roll-ups, direct child summaries, and direct items nested by parent.
+ */
+export async function fetchUnitOverview(
+  orgId: string,
+  unitId: string,
+): Promise<UnitOverview> {
+  const { data } = await apiClient.get<UnitOverview>(
+    `/api/organizations/${orgId}/units/${unitId}/overview/`,
   );
   return data;
 }
