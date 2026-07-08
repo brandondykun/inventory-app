@@ -116,7 +116,12 @@ export function LocationDetailScreen() {
             belowParCount={overview.subtree_below_par_count}
           />
           <LocationDetailEmpty
-            onAddItems={comingSoon("Adding items isn't ready yet.")}
+            onAddItems={() =>
+              router.push({
+                pathname: "/locations/add-items",
+                params: { id, name: overview.name },
+              })
+            }
             onCreateSubdivision={goCreateSubdivision}
             onCreateParTemplate={comingSoon(
               "Par templates aren't ready yet.",
