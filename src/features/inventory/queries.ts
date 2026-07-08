@@ -1,13 +1,14 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 
 import { fetchInventoryUnits, fetchUnitOverview, fetchUnitTypes } from "./api";
+import type { UnitLevel } from "./types";
 
 /** Feature-namespaced query keys — reads and invalidations share these. */
 export const inventoryKeys = {
   all: ["inventory"] as const,
   units: (orgId: string) => [...inventoryKeys.all, "units", orgId] as const,
-  unitTypes: (orgId: string) =>
-    [...inventoryKeys.all, "unit-types", orgId] as const,
+  unitTypes: (orgId: string, level?: UnitLevel) =>
+    [...inventoryKeys.all, "unit-types", orgId, level ?? "all"] as const,
   overview: (orgId: string, unitId: string) =>
     [...inventoryKeys.all, "overview", orgId, unitId] as const,
 };
@@ -31,10 +32,13 @@ export function useInventoryUnitsQuery(orgId: string | undefined) {
 }
 
 /** An organization's unit types, used to resolve each unit's category label. */
-export function useUnitTypesQuery(orgId: string | undefined) {
+export function useUnitTypesQuery(
+  orgId: string | undefined,
+  level?: UnitLevel,
+) {
   return useQuery({
-    queryKey: inventoryKeys.unitTypes(orgId ?? ""),
-    queryFn: () => fetchUnitTypes(orgId as string),
+    queryKey: inventoryKeys.unitTypes(orgId ?? "", level),
+    queryFn: () => fetchUnitTypes(orgId as string, level),
     enabled: !!orgId,
   });
 }

@@ -1,3 +1,6 @@
+/** The two levels a unit type can occupy: top-level units vs. nested sub-units. */
+export type UnitLevel = "top" | "sub";
+
 /**
  * A category of location — "Vehicle", "Room", "Storage cage", … — seeded per
  * organization and freely editable. On the wire an `InventoryUnit` references
@@ -8,6 +11,7 @@ export interface UnitType {
   id: string; // UUID
   name: string;
   description: string;
+  level: UnitLevel; // whether this type is for top-level units or sub-units
 }
 
 /**

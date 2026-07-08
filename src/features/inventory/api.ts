@@ -5,6 +5,7 @@ import type {
   CreateInventoryUnitRequest,
   CreateUnitTypeRequest,
   InventoryUnit,
+  UnitLevel,
   UnitOverview,
   UnitType,
 } from "./types";
@@ -46,10 +47,11 @@ export async function createInventoryUnit(
  */
 export async function fetchUnitTypes(
   orgId: string,
+  level?: UnitLevel,
 ): Promise<Paginated<UnitType>> {
   const { data } = await apiClient.get<Paginated<UnitType>>(
     `/api/organizations/${orgId}/unit-types/`,
-    { params: { page_size: 100 } },
+    { params: { page_size: 100, ...(level ? { level } : {}) } },
   );
   return data;
 }
