@@ -9,50 +9,51 @@ import { useThemeColors } from "@/hooks/useThemeColors";
 import { useRef } from "react";
 
 import type { UnitOfMeasure } from "../types";
+import { CreateUomSheet, type CreateUomSheetRef } from "./CreateUomSheet";
 
 export interface UomPickerProps {
+  orgId: string | undefined;
   value: string;
   onChange: (uomId: string) => void;
   unitsOfMeasure: UnitOfMeasure[];
   isPending: boolean;
   isError: boolean;
   error?: string;
-  onCreateUom: () => void;
 }
 
 /** Unit-of-measure selector: a pressable field opening a themed BottomSheet. */
 export function UomPicker({
+  orgId,
   value,
   onChange,
   unitsOfMeasure,
   isPending,
   isError,
   error,
-  onCreateUom,
 }: UomPickerProps) {
   const colors = useThemeColors();
   const sheetRef = useRef<BottomSheetRef>(null);
-  const requestCreateRef = useRef(false);
+  const createSheetRef = useRef<CreateUomSheetRef>(null);
 
   const selected = unitsOfMeasure.find((uom) => uom.id === value);
   const disabled = isPending || isError;
   const stateClass = error ? "border-error" : "border-border";
 
+  // Selecting a unit — from the list or freshly created — closes the picker and
+  // reports it up. A created unit is just a selection.
   const select = (uomId: string) => {
     onChange(uomId);
     sheetRef.current?.dismiss();
   };
 
-  const requestCreate = () => {
-    requestCreateRef.current = true;
+  // Present the create sheet on top (gorhom stacks it via stackBehavior="push",
+  // so it opens immediately), then close the picker behind it. That leaves a
+  // single modal open, so dismissing the create sheet returns straight to the
+  // form rather than back through the picker. A created unit routes through
+  // `select` (the picker is already dismissed by then, so that call is a no-op).
+  const openCreate = () => {
+    createSheetRef.current?.present();
     sheetRef.current?.dismiss();
-  };
-
-  const handleDismiss = () => {
-    if (requestCreateRef.current) {
-      requestCreateRef.current = false;
-      onCreateUom();
-    }
   };
 
   const label = selected
@@ -104,7 +105,7 @@ export function UomPicker({
         </Text>
       ) : null}
 
-      <BottomSheet ref={sheetRef} onDismiss={handleDismiss}>
+      <BottomSheet ref={sheetRef}>
         <Text variant="h3" className="mb-4">
           Select a unit
         </Text>
@@ -124,9 +125,17 @@ export function UomPicker({
           label="Create new unit"
           variant="secondary"
           icon={<Plus size={18} color={colors.textMain} />}
-          onPress={requestCreate}
+          onPress={openCreate}
         />
       </BottomSheet>
+
+      {/* Opened on top when "Create new unit" is tapped; the picker then closes
+          behind it, so only this sheet is left to dismiss. */}
+      <CreateUomSheet
+        ref={createSheetRef}
+        orgId={orgId}
+        onCreated={(uom) => select(uom.id)}
+      />
     </View>
   );
 }

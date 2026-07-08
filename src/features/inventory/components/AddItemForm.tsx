@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { View } from "react-native";
 
@@ -13,8 +13,7 @@ import { buildAdjustmentPayload, toIsoDateString } from "../adjustment-payload";
 import { useCreateStockAdjustmentMutation } from "../mutations";
 import { useUnitsOfMeasureQuery } from "../queries";
 import { stockAdjustmentSchema, type StockAdjustmentInput } from "../schemas";
-import type { Item, UnitOfMeasure } from "../types";
-import { CreateUomSheet, type CreateUomSheetRef } from "./CreateUomSheet";
+import type { Item } from "../types";
 import { ExpirationDateField } from "./ExpirationDateField";
 import { ItemPicker } from "./ItemPicker";
 import { UomPicker } from "./UomPicker";
@@ -56,7 +55,6 @@ export function AddItemForm({
   // (for the field label, the session summary, and default-unit prefill).
   const [selectedItem, setSelectedItem] = useState<Item | null>(null);
   const addMutation = useCreateStockAdjustmentMutation(orgId, unitId);
-  const uomSheetRef = useRef<CreateUomSheetRef>(null);
 
   const { control, handleSubmit, formState, reset, setValue, watch } =
     useForm<StockAdjustmentInput>({
@@ -85,12 +83,6 @@ export function AddItemForm({
       });
     }
   };
-
-  const handleUomCreated = (uom: UnitOfMeasure) =>
-    setValue("unitOfMeasure", uom.id, {
-      shouldValidate: true,
-      shouldDirty: true,
-    });
 
   const uomLabel = (id: string) => {
     const uom = uoms.find((u) => u.id === id);
@@ -122,96 +114,88 @@ export function AddItemForm({
   });
 
   return (
-    <>
-      <View className="gap-4">
-        <Controller
-          control={control}
-          name="item"
-          render={({ field: { value } }) => (
-            <ItemPicker
-              orgId={orgId}
-              value={value}
-              selectedLabel={selectedItem?.name ?? null}
-              onChange={applyItem}
-              error={formState.errors.item?.message}
-            />
-          )}
-        />
+    <View className="gap-4">
+      <Controller
+        control={control}
+        name="item"
+        render={({ field: { value } }) => (
+          <ItemPicker
+            orgId={orgId}
+            value={value}
+            selectedLabel={selectedItem?.name ?? null}
+            onChange={applyItem}
+            error={formState.errors.item?.message}
+          />
+        )}
+      />
 
-        <View className="flex-row gap-3">
-          <View className="flex-1">
-            <Controller
-              control={control}
-              name="quantity"
-              render={({ field: { onChange, onBlur, value } }) => (
-                <TextInput
-                  label="Quantity"
-                  value={value}
-                  onChangeText={onChange}
-                  onBlur={onBlur}
-                  error={formState.errors.quantity?.message}
-                  placeholder="0"
-                  keyboardType="decimal-pad"
-                  returnKeyType="next"
-                />
-              )}
-            />
-          </View>
-          <View className="flex-1">
-            <Controller
-              control={control}
-              name="unitOfMeasure"
-              render={({ field: { onChange, value } }) => (
-                <UomPicker
-                  value={value}
-                  onChange={onChange}
-                  unitsOfMeasure={uoms}
-                  isPending={uomsQuery.isPending && !!orgId}
-                  isError={uomsQuery.isError}
-                  error={formState.errors.unitOfMeasure?.message}
-                  onCreateUom={() => uomSheetRef.current?.present()}
-                />
-              )}
-            />
-          </View>
-        </View>
-
-        {tracksExpiration ? (
+      <View className="flex-row gap-3">
+        <View className="flex-1">
           <Controller
             control={control}
-            name="expirationDate"
-            render={({ field: { onChange, value } }) => (
-              <ExpirationDateField
+            name="quantity"
+            render={({ field: { onChange, onBlur, value } }) => (
+              <TextInput
+                label="Quantity"
                 value={value}
-                onChange={onChange}
-                error={formState.errors.expirationDate?.message}
+                onChangeText={onChange}
+                onBlur={onBlur}
+                error={formState.errors.quantity?.message}
+                placeholder="0"
+                keyboardType="decimal-pad"
+                returnKeyType="next"
               />
             )}
           />
-        ) : null}
-
-        {addMutation.isError ? (
-          <Text variant="bodySmall" tone="error">
-            {getErrorMessage(addMutation.error)}
-          </Text>
-        ) : null}
-
-        <View className="gap-3">
-          <Button
-            label="Add to location"
-            onPress={submit}
-            loading={addMutation.isPending}
-            disabled={!formState.isValid || !orgId}
+        </View>
+        <View className="flex-1">
+          <Controller
+            control={control}
+            name="unitOfMeasure"
+            render={({ field: { onChange, value } }) => (
+              <UomPicker
+                orgId={orgId}
+                value={value}
+                onChange={onChange}
+                unitsOfMeasure={uoms}
+                isPending={uomsQuery.isPending && !!orgId}
+                isError={uomsQuery.isError}
+                error={formState.errors.unitOfMeasure?.message}
+              />
+            )}
           />
-          <Button label="Done" variant="secondary" onPress={onDone} />
         </View>
       </View>
 
-      <CreateUomSheet
-        ref={uomSheetRef}
-        orgId={orgId}
-        onCreated={handleUomCreated}
-      />
-    </>
+      {tracksExpiration ? (
+        <Controller
+          control={control}
+          name="expirationDate"
+          render={({ field: { onChange, value } }) => (
+            <ExpirationDateField
+              value={value}
+              onChange={onChange}
+              error={formState.errors.expirationDate?.message}
+            />
+          )}
+        />
+      ) : null}
+
+      {addMutation.isError ? (
+        <Text variant="bodySmall" tone="error">
+          {getErrorMessage(addMutation.error)}
+        </Text>
+      ) : null}
+
+      <View className="gap-3">
+        <Button
+          label="Add to location"
+          onPress={submit}
+          loading={addMutation.isPending}
+          disabled={!formState.isValid || !orgId}
+        />
+        <Button label="Done" variant="secondary" onPress={onDone} />
+      </View>
+    </View>
   );
 }

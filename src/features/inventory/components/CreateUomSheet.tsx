@@ -74,6 +74,7 @@ export function CreateUomSheet({ ref, orgId, onCreated }: CreateUomSheetProps) {
     <BottomSheet
       ref={sheetRef}
       topInset={insets.top}
+      stackBehavior="push"
       onDismiss={handleDismiss}
       keyboardBehavior="interactive"
       keyboardBlurBehavior="restore"
