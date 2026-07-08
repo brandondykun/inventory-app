@@ -23,7 +23,7 @@ export function ItemRow({
       : formatQty(data.on_hand);
   return (
     <View
-      className={`flex-row items-center gap-3 border-b border-border bg-card px-4 py-3 ${nested ? "pl-10" : ""}`}
+      className={`flex-row items-center gap-3 bg-card px-4 py-3 ${nested ? "pl-10" : ""}`}
     >
       <View className="flex-1 gap-0.5">
         <Text variant="body" className="font-semibold">

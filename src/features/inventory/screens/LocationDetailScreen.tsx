@@ -143,16 +143,19 @@ export function LocationDetailScreen() {
               );
             }
 
-            // Contiguous item/kit/subitem rows read as one grouped card: side
-            // borders on every row, a top border + rounded corner on the
-            // first, and a rounded corner (plus trailing margin) on the
-            // last — each row's own bottom border completes the rest of the
-            // outline, and `overflow-hidden` clips the shape.
+            // Contiguous item/kit/subitem rows read as one grouped card. The
+            // whole outline lives on this wrapper (which follows the corner
+            // radius): side + bottom borders on every row give the separators
+            // and the card's bottom edge, the first row adds the top border +
+            // rounded top, and the last row rounds the bottom. Drawing the
+            // bottom border here — rather than on each row's content — keeps it
+            // from being sliced off at the rounded corners by `overflow-hidden`
+            // (which still clips each row's square `bg-card` to the shape).
             const isGroupStart =
               index === 0 || rows[index - 1].kind === "subunit";
             const isGroupEnd = index === rows.length - 1;
             const groupClassName = [
-              "overflow-hidden border-x border-border",
+              "overflow-hidden border-x border-b border-border bg-card",
               isGroupStart ? "rounded-t-brand-card border-t" : "",
               isGroupEnd ? "rounded-b-brand-card mb-3" : "",
             ]
