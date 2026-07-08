@@ -2,7 +2,6 @@ import { ChevronDown, Plus, Ruler } from "lucide-react-native";
 import { ActivityIndicator, Pressable, View } from "react-native";
 
 import { BottomSheet, type BottomSheetRef } from "@/components/ui/BottomSheet";
-import { Button } from "@/components/ui/Button";
 import { SelectableOption } from "@/components/ui/SelectableOption";
 import { Text } from "@/components/ui/Text";
 import { useThemeColors } from "@/hooks/useThemeColors";
@@ -110,10 +109,26 @@ export function UomPicker({
       ) : null}
 
       <BottomSheet ref={sheetRef}>
-        <Text variant="h3" className="mb-4">
-          Select a unit
-        </Text>
-        <View className="mb-4 gap-2">
+        <View className="mb-4 flex-row items-center justify-between gap-3">
+          <Text variant="h3">Select a unit</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Create new unit"
+            onPress={openCreate}
+            hitSlop={8}
+            className="flex-row items-center gap-1 active:opacity-60"
+          >
+            <Plus size={16} color={colors.primary} />
+            <Text
+              variant="bodySmall"
+              className="font-semibold"
+              style={{ color: colors.primary }}
+            >
+              Create new unit
+            </Text>
+          </Pressable>
+        </View>
+        <View className="gap-2">
           {unitsOfMeasure.map((uom) => (
             <SelectableOption
               key={uom.id}
@@ -125,12 +140,6 @@ export function UomPicker({
             />
           ))}
         </View>
-        <Button
-          label="Create new unit"
-          variant="secondary"
-          icon={<Plus size={18} color={colors.textMain} />}
-          onPress={openCreate}
-        />
       </BottomSheet>
 
       {/* Opened on top when "Create new unit" is tapped; the picker then closes
