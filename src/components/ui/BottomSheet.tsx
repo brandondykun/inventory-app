@@ -1,6 +1,7 @@
 import {
   BottomSheetBackdrop,
   BottomSheetModal,
+  BottomSheetScrollView,
   BottomSheetView,
   type BottomSheetBackdropProps,
   type BottomSheetModalProps,
@@ -20,7 +21,20 @@ export interface BottomSheetProps extends Omit<
   children: React.ReactNode;
   /** Disable the default inner padding when you need a full-bleed layout. */
   noPadding?: boolean;
+  /**
+   * Render the content inside a scrollable view instead of a fixed one. Use for
+   * sheets whose content can exceed the available height (e.g. tall forms) —
+   * combined with a `topInset`, the sheet caps at the safe area and the body
+   * scrolls rather than being clipped or sliding under the notch.
+   */
+  scrollable?: boolean;
 }
+
+const CONTENT_PADDING = {
+  paddingHorizontal: 24,
+  paddingTop: 8,
+  paddingBottom: 32,
+} as const;
 
 /**
  * A themed wrapper around `@gorhom/bottom-sheet`'s modal. Provides a consistent
@@ -38,6 +52,7 @@ export function BottomSheet({
   ref,
   children,
   noPadding = false,
+  scrollable = false,
   ...props
 }: BottomSheetProps) {
   const colors = useThemeColors();
@@ -62,15 +77,18 @@ export function BottomSheet({
       handleIndicatorStyle={{ backgroundColor: colors.border }}
       {...props}
     >
-      <BottomSheetView
-        style={
-          noPadding
-            ? undefined
-            : { paddingHorizontal: 24, paddingTop: 8, paddingBottom: 32 }
-        }
-      >
-        {children}
-      </BottomSheetView>
+      {scrollable ? (
+        <BottomSheetScrollView
+          contentContainerStyle={noPadding ? undefined : CONTENT_PADDING}
+          keyboardShouldPersistTaps="handled"
+        >
+          {children}
+        </BottomSheetScrollView>
+      ) : (
+        <BottomSheetView style={noPadding ? undefined : CONTENT_PADDING}>
+          {children}
+        </BottomSheetView>
+      )}
     </BottomSheetModal>
   );
 }

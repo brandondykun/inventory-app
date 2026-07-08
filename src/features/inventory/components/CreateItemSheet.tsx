@@ -82,6 +82,7 @@ export function CreateItemSheet({
   return (
     <BottomSheet
       ref={sheetRef}
+      scrollable
       topInset={insets.top}
       onDismiss={handleDismiss}
       keyboardBehavior="interactive"
