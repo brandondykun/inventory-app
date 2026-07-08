@@ -33,13 +33,20 @@ export function getErrorMessage(error: unknown): string {
     }
 
     const raw = error.response.data;
-    // Errors are wrapped in a `{ error: { status_code, detail } }` envelope;
-    // unwrap to the original DRF detail. Fall back to the raw body defensively
-    // in case a response ever isn't wrapped.
-    const data =
-      raw && typeof raw === "object" && "error" in raw
-        ? (raw as { error?: { detail?: unknown } }).error?.detail
-        : raw;
+    // Unwrap the `{ error: { status_code, detail } }` envelope, but only when it
+    // truly is that envelope — an `error` object carrying a `detail`. A stray
+    // top-level field literally named `error` must not be mistaken for it. Fall
+    // back to the raw body when it isn't wrapped.
+    const envelope =
+      raw &&
+      typeof raw === "object" &&
+      "error" in raw &&
+      typeof (raw as { error?: unknown }).error === "object" &&
+      (raw as { error: unknown }).error !== null &&
+      "detail" in (raw as { error: object }).error
+        ? (raw as { error: { detail?: unknown } }).error
+        : null;
+    const data = envelope ? envelope.detail : raw;
 
     if (typeof data === "string") return data;
 
