@@ -3,6 +3,7 @@ import { Ruler, X } from "lucide-react-native";
 import { useImperativeHandle, useRef, type Ref } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { Pressable, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BottomSheet, type BottomSheetRef } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
@@ -28,6 +29,7 @@ export interface CreateUomSheetProps {
 /** Bottom sheet to create a unit of measure inline. */
 export function CreateUomSheet({ ref, orgId, onCreated }: CreateUomSheetProps) {
   const colors = useThemeColors();
+  const insets = useSafeAreaInsets();
   const sheetRef = useRef<BottomSheetRef>(null);
   const createMutation = useCreateUnitOfMeasureMutation(orgId);
   const createdRef = useRef<UnitOfMeasure | null>(null);
@@ -71,6 +73,7 @@ export function CreateUomSheet({ ref, orgId, onCreated }: CreateUomSheetProps) {
   return (
     <BottomSheet
       ref={sheetRef}
+      topInset={insets.top}
       onDismiss={handleDismiss}
       keyboardBehavior="interactive"
       keyboardBlurBehavior="restore"

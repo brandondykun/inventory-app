@@ -3,6 +3,7 @@ import { Package, X } from "lucide-react-native";
 import { useImperativeHandle, useRef, type Ref } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { Pressable, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BottomSheet, type BottomSheetRef } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
@@ -41,6 +42,7 @@ export function CreateItemSheet({
   onCreated,
 }: CreateItemSheetProps) {
   const colors = useThemeColors();
+  const insets = useSafeAreaInsets();
   const sheetRef = useRef<BottomSheetRef>(null);
   const createMutation = useCreateItemMutation(orgId);
   const uomsQuery = useUnitsOfMeasureQuery(orgId);
@@ -80,6 +82,7 @@ export function CreateItemSheet({
   return (
     <BottomSheet
       ref={sheetRef}
+      topInset={insets.top}
       onDismiss={handleDismiss}
       keyboardBehavior="interactive"
       keyboardBlurBehavior="restore"

@@ -7,6 +7,7 @@ import {
 import { ChevronDown, Package, Plus, Search } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/components/ui/Button";
 import { SelectableOption } from "@/components/ui/SelectableOption";
@@ -43,6 +44,7 @@ export function ItemPicker({
   onCreateItem,
 }: ItemPickerProps) {
   const colors = useThemeColors();
+  const insets = useSafeAreaInsets();
   const sheetRef = useRef<BottomSheetModal>(null);
   const requestCreateRef = useRef(false);
   const [search, setSearch] = useState("");
@@ -127,6 +129,7 @@ export function ItemPicker({
         ref={sheetRef}
         snapPoints={snapPoints}
         enableDynamicSizing={false}
+        topInset={insets.top}
         onDismiss={handleDismiss}
         backdropComponent={renderBackdrop}
         backgroundStyle={{ backgroundColor: colors.card }}
