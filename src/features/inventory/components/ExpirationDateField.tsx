@@ -118,16 +118,22 @@ export function ExpirationDateField({
                 </Text>
               </Pressable>
             </View>
-            <DateTimePicker
-              value={draft ?? new Date()}
-              mode="date"
-              display="inline"
-              themeVariant={colorScheme === "dark" ? "dark" : "light"}
-              accentColor={colors.primary}
-              onChange={(_event, selectedDate) => {
-                if (selectedDate) setDraft(selectedDate);
-              }}
-            />
+            {/* The native inline calendar doesn't report an intrinsic height to
+                Yoga, so gorhom's dynamic sizing would collapse the sheet to the
+                header. Give it a fixed-height box to fill and be measured by. */}
+            <View style={{ height: 360 }}>
+              <DateTimePicker
+                value={draft ?? new Date()}
+                mode="date"
+                display="inline"
+                themeVariant={colorScheme === "dark" ? "dark" : "light"}
+                accentColor={colors.primary}
+                style={{ flex: 1 }}
+                onChange={(_event, selectedDate) => {
+                  if (selectedDate) setDraft(selectedDate);
+                }}
+              />
+            </View>
           </View>
         </BottomSheet>
       ) : show ? (
