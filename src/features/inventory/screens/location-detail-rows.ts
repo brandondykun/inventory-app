@@ -39,12 +39,13 @@ export function formatQty(value: string): string {
   return String(Number(value));
 }
 
-/** "2026-07-01" -> "Jul 26". */
+/** "2026-07-01" -> "Jul 1, 2026". */
 export function formatMonthYear(iso: string): string {
   const d = new Date(iso);
   return d.toLocaleDateString(undefined, {
     month: "short",
-    year: "2-digit",
+    year: "numeric",
+    day: "numeric",
     timeZone: "UTC",
   });
 }
