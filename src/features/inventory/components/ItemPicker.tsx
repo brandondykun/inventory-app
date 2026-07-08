@@ -17,6 +17,7 @@ import { useThemeColors } from "@/hooks/useThemeColors";
 
 import { useItemsQuery } from "../queries";
 import type { Item } from "../types";
+import { CreateItemSheet, type CreateItemSheetRef } from "./CreateItemSheet";
 
 export interface ItemPickerProps {
   orgId: string | undefined;
@@ -26,7 +27,6 @@ export interface ItemPickerProps {
   selectedLabel: string | null;
   onChange: (item: Item) => void;
   error?: string;
-  onCreateItem: () => void;
 }
 
 /**
@@ -41,12 +41,11 @@ export function ItemPicker({
   selectedLabel,
   onChange,
   error,
-  onCreateItem,
 }: ItemPickerProps) {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   const sheetRef = useRef<BottomSheetModal>(null);
-  const requestCreateRef = useRef(false);
+  const createSheetRef = useRef<CreateItemSheetRef>(null);
   const [search, setSearch] = useState("");
   const [debounced, setDebounced] = useState("");
 
@@ -77,23 +76,22 @@ export function ItemPicker({
     [],
   );
 
+  // Selecting an item — from the list or freshly created — closes the picker and
+  // reports it up. A created item is just a selection.
   const select = (item: Item) => {
     onChange(item);
     setSearch("");
     sheetRef.current?.dismiss();
   };
 
-  const requestCreate = () => {
-    requestCreateRef.current = true;
-    sheetRef.current?.dismiss();
-  };
+  // Present the create sheet immediately on top of the picker (gorhom stacks it
+  // via stackBehavior="push"), so there's no close-then-reopen delay. Cancelling
+  // the create sheet just reveals the picker again; creating routes through
+  // `select`, which then closes the picker too.
+  const openCreate = () => createSheetRef.current?.present();
 
   const handleDismiss = () => {
     setSearch("");
-    if (requestCreateRef.current) {
-      requestCreateRef.current = false;
-      onCreateItem();
-    }
   };
 
   return (
@@ -210,11 +208,14 @@ export function ItemPicker({
               label="Create new item"
               variant="secondary"
               icon={<Plus size={18} color={colors.textMain} />}
-              onPress={requestCreate}
+              onPress={openCreate}
             />
           </View>
         </View>
       </BottomSheetModal>
+
+      {/* Stacked on top of the picker when "Create new item" is tapped. */}
+      <CreateItemSheet ref={createSheetRef} orgId={orgId} onCreated={select} />
     </View>
   );
 }

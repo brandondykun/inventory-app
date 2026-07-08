@@ -14,7 +14,6 @@ import { useCreateStockAdjustmentMutation } from "../mutations";
 import { useUnitsOfMeasureQuery } from "../queries";
 import { stockAdjustmentSchema, type StockAdjustmentInput } from "../schemas";
 import type { Item, UnitOfMeasure } from "../types";
-import { CreateItemSheet, type CreateItemSheetRef } from "./CreateItemSheet";
 import { CreateUomSheet, type CreateUomSheetRef } from "./CreateUomSheet";
 import { ExpirationDateField } from "./ExpirationDateField";
 import { ItemPicker } from "./ItemPicker";
@@ -57,7 +56,6 @@ export function AddItemForm({
   // (for the field label, the session summary, and default-unit prefill).
   const [selectedItem, setSelectedItem] = useState<Item | null>(null);
   const addMutation = useCreateStockAdjustmentMutation(orgId, unitId);
-  const itemSheetRef = useRef<CreateItemSheetRef>(null);
   const uomSheetRef = useRef<CreateUomSheetRef>(null);
 
   const { control, handleSubmit, formState, reset, setValue, watch } =
@@ -136,7 +134,6 @@ export function AddItemForm({
               selectedLabel={selectedItem?.name ?? null}
               onChange={applyItem}
               error={formState.errors.item?.message}
-              onCreateItem={() => itemSheetRef.current?.present()}
             />
           )}
         />
@@ -210,7 +207,6 @@ export function AddItemForm({
         </View>
       </View>
 
-      <CreateItemSheet ref={itemSheetRef} orgId={orgId} onCreated={applyItem} />
       <CreateUomSheet
         ref={uomSheetRef}
         orgId={orgId}

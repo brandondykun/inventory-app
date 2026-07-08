@@ -84,6 +84,7 @@ export function CreateItemSheet({
       ref={sheetRef}
       scrollable
       topInset={insets.top}
+      stackBehavior="push"
       onDismiss={handleDismiss}
       keyboardBehavior="interactive"
       keyboardBlurBehavior="restore"
