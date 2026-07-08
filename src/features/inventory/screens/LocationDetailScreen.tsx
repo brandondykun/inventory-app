@@ -58,6 +58,12 @@ export function LocationDetailScreen() {
       params: { parent: id, parentName: overview?.name ?? "" },
     });
 
+  const goAddItems = () =>
+    router.push({
+      pathname: "/locations/add-items",
+      params: { id, name: overview?.name ?? "" },
+    });
+
   const comingSoon = (message: string) => () =>
     toast.show({ variant: "info", title: "Coming soon", message });
 
@@ -116,16 +122,9 @@ export function LocationDetailScreen() {
             belowParCount={overview.subtree_below_par_count}
           />
           <LocationDetailEmpty
-            onAddItems={() =>
-              router.push({
-                pathname: "/locations/add-items",
-                params: { id, name: overview.name },
-              })
-            }
+            onAddItems={goAddItems}
             onCreateSubdivision={goCreateSubdivision}
-            onCreateParTemplate={comingSoon(
-              "Par templates aren't ready yet.",
-            )}
+            onCreateParTemplate={comingSoon("Par templates aren't ready yet.")}
           />
         </ScrollView>
       ) : (
@@ -182,6 +181,16 @@ export function LocationDetailScreen() {
               itemCount={overview.subtree_item_count}
               belowParCount={overview.subtree_below_par_count}
             />
+          }
+          ListFooterComponent={
+            <View className="mt-1">
+              <Button
+                label="Add an item"
+                variant="secondary"
+                icon={<Plus size={18} color={colors.textMain} />}
+                onPress={goAddItems}
+              />
+            </View>
           }
           contentContainerStyle={{
             paddingHorizontal: 16,
