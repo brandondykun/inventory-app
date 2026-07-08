@@ -14,10 +14,12 @@ export function isAuthError(error: unknown): boolean {
 /**
  * Turn an unknown thrown value into a human-readable message.
  *
- * DRF returns errors in a few shapes:
- *   - `{ "detail": "..." }`               (auth failures, permissions)
- *   - `{ "field": ["msg", ...], ... }`    (serializer validation)
- *   - `{ "non_field_errors": ["..."] }`   (object-level validation)
+ * Errors are wrapped by the API in `{ error: { status_code, detail } }`, where
+ * `detail` is the original DRF payload, one of:
+ *   - `"…"`                                (a bare string)
+ *   - `{ "detail": "…" }`                  (auth/permission/conflict)
+ *   - `{ "field": ["msg", ...], ... }`     (serializer validation)
+ *   - `{ "non_field_errors": ["…"] }`      (object-level validation)
  */
 export function getErrorMessage(error: unknown): string {
   if (isAxiosError(error)) {
@@ -30,11 +32,20 @@ export function getErrorMessage(error: unknown): string {
         : "Network error — please check your connection and try again.";
     }
 
-    const data = error.response.data;
+    const raw = error.response.data;
+    // Errors are wrapped in a `{ error: { status_code, detail } }` envelope;
+    // unwrap to the original DRF detail. Fall back to the raw body defensively
+    // in case a response ever isn't wrapped.
+    const data =
+      raw && typeof raw === "object" && "error" in raw
+        ? (raw as { error?: { detail?: unknown } }).error?.detail
+        : raw;
+
     if (typeof data === "string") return data;
 
     if (data && typeof data === "object") {
       const record = data as Record<string, unknown>;
+      // 409/403 detail is `{ detail: "…" }`; validation is `{ field: ["…"] }`.
       if (typeof record.detail === "string") return record.detail;
 
       // Use the first field error we find.
