@@ -111,3 +111,62 @@ export interface UnitOverview {
   children: SubUnitSummary[];
   items: OverviewItem[];
 }
+
+/** A unit of measure — how an item's quantity is counted (each, box, bag…). */
+export interface UnitOfMeasure {
+  id: string; // UUID
+  name: string;
+  abbreviation: string;
+}
+
+/** A catalog item ("the what"). FKs are serialized as UUIDs, not nested. */
+export interface Item {
+  id: string; // UUID
+  name: string;
+  description: string;
+  sku: string;
+  default_unit_of_measure: string | null; // UnitOfMeasure UUID
+  tracks_expiration: boolean;
+  tracks_serial: boolean;
+  expiration_warning_days: number | null;
+  parent: string | null; // parent Item UUID (kit/container)
+  created_at: string;
+  updated_at: string;
+}
+
+/** A stock-adjustment ledger entry as returned by the API. */
+export interface StockAdjustment {
+  id: string;
+  item: string;
+  unit_of_measure: string;
+  adjustment_type: "add" | "remove";
+  quantity: string; // DRF decimal string
+  expiration_date: string | null; // ISO date
+  lot_number: string;
+  reason: string;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+/** Payload for creating a catalog item (writable fields used by this flow). */
+export interface CreateItemRequest {
+  name: string;
+  tracks_expiration: boolean;
+  default_unit_of_measure?: string; // omitted when none chosen
+}
+
+/** Payload for creating a unit of measure. */
+export interface CreateUnitOfMeasureRequest {
+  name: string;
+  abbreviation?: string;
+}
+
+/** Payload for adding stock. `adjustment_type` is always "add" from this screen. */
+export interface CreateStockAdjustmentRequest {
+  item: string;
+  adjustment_type: "add";
+  quantity: string; // decimal string
+  unit_of_measure: string;
+  expiration_date?: string; // ISO date; omitted unless the item tracks expiration
+}

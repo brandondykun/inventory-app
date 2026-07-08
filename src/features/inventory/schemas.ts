@@ -58,3 +58,28 @@ export const stockAdjustmentSchema = z
   });
 
 export type StockAdjustmentInput = z.infer<typeof stockAdjustmentSchema>;
+
+/**
+ * Inline create-item form (used while stocking). Minimal by design: name,
+ * an optional default unit of measure (a `UnitOfMeasure` UUID, or "" for none),
+ * and whether the item tracks expiration. SKU/description/serial/parent are
+ * deferred to a future full item editor.
+ */
+export const createItemSchema = z.object({
+  name: z.string().trim().min(1, "Item name is required").max(255),
+  defaultUom: z.string(), // UUID or ""
+  tracksExpiration: z.boolean(),
+});
+
+export type CreateItemInput = z.infer<typeof createItemSchema>;
+
+/**
+ * Inline create-unit-of-measure form. `name` is required (model caps it at 50);
+ * `abbreviation` is optional (model caps it at 10).
+ */
+export const createUomSchema = z.object({
+  name: z.string().trim().min(1, "Unit name is required").max(50),
+  abbreviation: z.string().trim().max(10).optional(),
+});
+
+export type CreateUomInput = z.infer<typeof createUomSchema>;

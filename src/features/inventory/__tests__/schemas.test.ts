@@ -1,4 +1,4 @@
-import { stockAdjustmentSchema } from "../schemas";
+import { stockAdjustmentSchema, createItemSchema, createUomSchema } from "../schemas";
 
 const base = {
   item: "item-1",
@@ -44,5 +44,38 @@ describe("stockAdjustmentSchema", () => {
     expect(
       stockAdjustmentSchema.safeParse({ ...base, item: "" }).success,
     ).toBe(false);
+  });
+});
+
+describe("createItemSchema", () => {
+  it("accepts a name-only item", () => {
+    expect(
+      createItemSchema.safeParse({
+        name: "Gauze 4x4",
+        defaultUom: "",
+        tracksExpiration: false,
+      }).success,
+    ).toBe(true);
+  });
+
+  it("rejects an empty name", () => {
+    expect(
+      createItemSchema.safeParse({
+        name: "  ",
+        defaultUom: "",
+        tracksExpiration: false,
+      }).success,
+    ).toBe(false);
+  });
+});
+
+describe("createUomSchema", () => {
+  it("accepts a name with optional abbreviation", () => {
+    expect(createUomSchema.safeParse({ name: "Each", abbreviation: "ea" }).success).toBe(true);
+    expect(createUomSchema.safeParse({ name: "Box" }).success).toBe(true);
+  });
+
+  it("rejects an empty name", () => {
+    expect(createUomSchema.safeParse({ name: "" }).success).toBe(false);
   });
 });
