@@ -24,3 +24,37 @@ export const createUnitTypeSchema = z.object({
 });
 
 export type CreateUnitTypeInput = z.infer<typeof createUnitTypeSchema>;
+
+/**
+ * Stock-adjustment (stocking) form. `quantity` is a decimal string parsed to a
+ * positive number; `unitOfMeasure` is always required in the form (it is
+ * pre-filled from the item's default when the item has one). `tracksExpiration`
+ * is derived from the selected item, not user-entered; when true an
+ * `expirationDate` is required — mirroring the API's server-side rule.
+ */
+export const stockAdjustmentSchema = z
+  .object({
+    item: z.string().min(1, "Select an item"),
+    quantity: z
+      .string()
+      .trim()
+      .min(1, "Enter a quantity")
+      .refine((v) => {
+        const n = Number(v);
+        return Number.isFinite(n) && n > 0;
+      }, "Quantity must be greater than zero"),
+    unitOfMeasure: z.string().min(1, "Select a unit"),
+    tracksExpiration: z.boolean(),
+    expirationDate: z.date().nullable(),
+  })
+  .superRefine((val, ctx) => {
+    if (val.tracksExpiration && !val.expirationDate) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["expirationDate"],
+        message: "Expiration date is required for this item",
+      });
+    }
+  });
+
+export type StockAdjustmentInput = z.infer<typeof stockAdjustmentSchema>;
