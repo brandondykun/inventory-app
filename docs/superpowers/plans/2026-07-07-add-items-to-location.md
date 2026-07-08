@@ -16,9 +16,83 @@
 - **Forms** use React Hook Form + Zod via `@hookform/resolvers/zod`, wired with `Controller` to the themed inputs (forms skill).
 - **Styling** uses semantic NativeWind classes / `useThemeColors()` — no raw hex (theming skill). App ships to web AND native (web-styling skill), EXCEPT the date picker, which is mobile-only this iteration and MUST be web-guarded so the web build does not crash.
 - **Stock adjustments from this screen are always `adjustment_type: "add"`.**
-- **Item search is client-side this iteration.** The backend `ItemListCreateView` has no `search` param, so `fetchItems` loads a single large page (`page_size: 100`) and the picker filters in memory. Server-side search/pagination is a deliberate follow-up (noted in the spec's Out-of-scope).
+- **Item search is server-side + paginated.** Task 0 adds a `?search=` param to `ItemListCreateView` (case-insensitive `name`/`sku` match). The item picker searches server-side and pages through results with `useInfiniteQuery` — never a single-page cap (per the data-fetching skill: paginated endpoints use `useInfiniteQuery`, never single-page-and-map). Units of measure stay a single large page (`page_size: 100`) — they're few per org, matching the existing `unit-types` precedent.
+- **This plan spans two repos.** Task 0 is in the Django API (`/Users/brandon/repos/inventory-app/api`, run with `pytest`); Tasks 1–11 are in the Expo app (`/Users/brandon/repos/inventory-app/app`). Task 0 must land before the item picker can be exercised end-to-end (Task 11 manual verification).
 - **Commits:** Conventional Commits prefix (`feat`/`fix`/`chore`/…). Do NOT add a `Co-Authored-By: Claude` trailer.
 - **Per-task verification:** every non-test task ends by running `npx tsc --noEmit` and `npx expo lint` and confirming both pass; test tasks also run `npm test`.
+
+---
+
+### Task 0: Backend — item name/SKU search
+
+Adds server-side `?search=` to the item list endpoint so the picker can search and page through hundreds of items. Lives in the **API repo** (`/Users/brandon/repos/inventory-app/api`), TDD with pytest.
+
+**Files:**
+- Modify: `apps/inventory/views.py` (import + `ItemListCreateView.get_queryset`)
+- Test: `apps/inventory/tests/test_items_api.py` (append)
+
+**Interfaces:**
+- Produces: `GET /api/organizations/{orgId}/items/?search=<q>` filters the org-scoped queryset to items whose `name` or `sku` contains `<q>` (case-insensitive). `parent` / `tracks_expiration` filters unchanged.
+
+- [ ] **Step 1: Write the failing test**
+
+Append to `apps/inventory/tests/test_items_api.py`:
+
+```python
+@pytest.mark.django_db
+def test_search_matches_name_or_sku(client_for):
+    org = OrganizationFactory()
+    Item.objects.create(organization=org, name="Gauze 4x4", sku="GZ-44")
+    Item.objects.create(organization=org, name="Saline 1L", sku="SAL-1")
+    Item.objects.create(organization=org, name="Bandage", sku="BND")
+    c = client_for(org.owner)
+
+    by_name = c.get(items_url(org), {"search": "gauze"})
+    assert [r["name"] for r in by_name.data["results"]] == ["Gauze 4x4"]
+
+    by_sku = c.get(items_url(org), {"search": "sal-1"})
+    assert [r["name"] for r in by_sku.data["results"]] == ["Saline 1L"]
+
+    no_match = c.get(items_url(org), {"search": "zzz"})
+    assert no_match.data["results"] == []
+```
+
+- [ ] **Step 2: Run the test to verify it fails**
+
+Run: `uv run pytest apps/inventory/tests/test_items_api.py -k search -q`
+Expected: FAIL — search is ignored, so `by_name`/`by_sku` return all three items.
+
+- [ ] **Step 3: Add the `Q` import**
+
+In `apps/inventory/views.py`, change line 10:
+
+```python
+from django.db.models import ProtectedError, Q
+```
+
+- [ ] **Step 4: Filter on search in the queryset**
+
+In `ItemListCreateView.get_queryset`, add the search filter just before `return qs`:
+
+```python
+        search = self.request.query_params.get("search")
+        if search:
+            qs = qs.filter(Q(name__icontains=search) | Q(sku__icontains=search))
+        return qs
+```
+
+- [ ] **Step 5: Run the test to verify it passes**
+
+Run: `uv run pytest apps/inventory/tests/test_items_api.py -q`
+Expected: PASS (the new test and the existing item tests all green).
+
+- [ ] **Step 6: Commit (in the API repo)**
+
+```bash
+cd /Users/brandon/repos/inventory-app/api
+git add apps/inventory/views.py apps/inventory/tests/test_items_api.py
+git commit -m "feat: add name/sku search to item list endpoint"
+```
 
 ---
 
@@ -469,7 +543,7 @@ Thin HTTP wrappers (no unit tests — verified by `tsc`), matching `api.ts` conv
 
 **Interfaces:**
 - Consumes: `Item`, `UnitOfMeasure`, `StockAdjustment`, `CreateItemRequest`, `CreateUnitOfMeasureRequest`, `CreateStockAdjustmentRequest` (Task 2); `Paginated` from `@/features/organizations/types`.
-- Produces: `fetchItems(orgId): Promise<Paginated<Item>>`, `createItem(orgId, payload): Promise<Item>`, `fetchUnitsOfMeasure(orgId): Promise<Paginated<UnitOfMeasure>>`, `createUnitOfMeasure(orgId, payload): Promise<UnitOfMeasure>`, `createStockAdjustment(orgId, unitId, payload): Promise<StockAdjustment>`.
+- Produces: `fetchItems(orgId, page, search): Promise<Paginated<Item>>`, `createItem(orgId, payload): Promise<Item>`, `fetchUnitsOfMeasure(orgId): Promise<Paginated<UnitOfMeasure>>`, `createUnitOfMeasure(orgId, payload): Promise<UnitOfMeasure>`, `createStockAdjustment(orgId, unitId, payload): Promise<StockAdjustment>`.
 
 - [ ] **Step 1: Extend the type import**
 
@@ -497,15 +571,25 @@ import type {
 Append to `src/features/inventory/api.ts`:
 
 ```ts
-/** Catalog items are fetched as one large page and filtered client-side in the
- *  picker (the list endpoint has no server-side search yet). */
-export const ITEMS_PAGE_SIZE = 100;
+/** Page size for the searchable, infinite item picker. */
+export const ITEMS_PAGE_SIZE = 25;
 
-/** An organization's catalog items. */
-export async function fetchItems(orgId: string): Promise<Paginated<Item>> {
+/** One page of an organization's catalog items, optionally filtered by a
+ *  server-side `search` (case-insensitive name/sku match). */
+export async function fetchItems(
+  orgId: string,
+  page: number,
+  search: string,
+): Promise<Paginated<Item>> {
   const { data } = await apiClient.get<Paginated<Item>>(
     `/api/organizations/${orgId}/items/`,
-    { params: { page_size: ITEMS_PAGE_SIZE } },
+    {
+      params: {
+        page,
+        page_size: ITEMS_PAGE_SIZE,
+        ...(search ? { search } : {}),
+      },
+    },
   );
   return data;
 }
@@ -580,7 +664,7 @@ git commit -m "feat: add item, unit-of-measure, and stock-adjustment API calls"
 
 **Interfaces:**
 - Consumes: `fetchItems`, `fetchUnitsOfMeasure` (Task 3).
-- Produces: `inventoryKeys.items(orgId)`, `inventoryKeys.unitsOfMeasure(orgId)`; `useItemsQuery(orgId)`, `useUnitsOfMeasureQuery(orgId)`.
+- Produces: `inventoryKeys.items(orgId, search)`, `inventoryKeys.unitsOfMeasure(orgId)`; `useItemsQuery(orgId, search)` (infinite), `useUnitsOfMeasureQuery(orgId)`.
 
 - [ ] **Step 1: Extend the API import + query keys**
 
@@ -596,10 +680,12 @@ import {
 } from "./api";
 ```
 
-Add two keys inside the `inventoryKeys` object (after `overview`):
+Add two keys inside the `inventoryKeys` object (after `overview`). The items key
+includes the search term so each query caches separately:
 
 ```ts
-  items: (orgId: string) => [...inventoryKeys.all, "items", orgId] as const,
+  items: (orgId: string, search: string) =>
+    [...inventoryKeys.all, "items", orgId, search] as const,
   unitsOfMeasure: (orgId: string) =>
     [...inventoryKeys.all, "units-of-measure", orgId] as const,
 ```
@@ -609,11 +695,16 @@ Add two keys inside the `inventoryKeys` object (after `overview`):
 Append to `src/features/inventory/queries.ts`:
 
 ```ts
-/** An organization's catalog items (single large page; picker filters locally). */
-export function useItemsQuery(orgId: string | undefined) {
-  return useQuery({
-    queryKey: inventoryKeys.items(orgId ?? ""),
-    queryFn: () => fetchItems(orgId as string),
+/** An organization's catalog items, searched server-side and paged for infinite
+ *  scroll. `search` ("" for all) is part of the key so each term caches apart. */
+export function useItemsQuery(orgId: string | undefined, search: string) {
+  return useInfiniteQuery({
+    queryKey: inventoryKeys.items(orgId ?? "", search),
+    queryFn: ({ pageParam }) =>
+      fetchItems(orgId as string, pageParam, search),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage, _allPages, lastPageParam) =>
+      lastPage.next ? lastPageParam + 1 : undefined,
     enabled: !!orgId,
   });
 }
@@ -670,7 +761,6 @@ import type {
   CreateStockAdjustmentRequest,
   CreateUnitOfMeasureRequest,
   CreateUnitTypeRequest,
-  Item,
   UnitOfMeasure,
   UnitType,
 } from "./types";
@@ -682,23 +772,20 @@ Append to `src/features/inventory/mutations.ts`:
 
 ```ts
 /**
- * Create a catalog item. On success it's inserted at the head of the cached
- * items list (so the item picker shows and can auto-select it without waiting
- * for a refetch), then the list is invalidated to reconcile with the server.
+ * Create a catalog item. The inline create-item sheet hands the created item
+ * straight back to the form (which auto-selects it), so there's no need to prime
+ * the cache — just invalidate every item-search query (all search terms) by
+ * prefix so the picker's lists refetch and include the new item.
  */
 export function useCreateItemMutation(orgId: string | undefined) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (payload: CreateItemRequest) =>
       createItem(orgId as string, payload),
-    onSuccess: (created) => {
-      const key = inventoryKeys.items(orgId ?? "");
-      queryClient.setQueryData<Paginated<Item>>(key, (prev) =>
-        prev
-          ? { ...prev, count: prev.count + 1, results: [created, ...prev.results] }
-          : prev,
-      );
-      queryClient.invalidateQueries({ queryKey: key });
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: [...inventoryKeys.all, "items", orgId ?? ""],
+      });
     },
   });
 }
@@ -1080,70 +1167,99 @@ git commit -m "feat: add unit-of-measure picker and inline create sheet"
 
 ### Task 7: Item picker + inline create sheet
 
-Item picker adds client-side search on top of the picker pattern. The create-item sheet has name + a `tracks expiration` Switch + an optional inline default-unit selector (existing UoMs only; new units are created from the stocking form's UoM picker, keeping to one sheet at a time).
+The item picker owns its own server-side search (debounced) and infinite-scroll list, because the search term is picker-internal state — so it can't be a bottom sheet wrapping a `SelectableOption` map like the UoM picker. It uses the gorhom primitives directly (`BottomSheetModal` + `BottomSheetFlatList` with a fixed snap point) so the list scrolls and pages while the search field stays pinned above it. Its `onChange` returns the full `Item` (not just an id) so the form gets `tracks_expiration` + `default_unit_of_measure` without a second lookup. The create-item sheet is unchanged from the pre-search design: name + a `tracks expiration` Switch + an optional inline default-unit selector (existing UoMs only; new units are created from the stocking form's UoM picker, keeping to one sheet at a time).
 
 **Files:**
 - Create: `src/features/inventory/components/ItemPicker.tsx`, `src/features/inventory/components/CreateItemSheet.tsx`
 
 **Interfaces:**
-- Consumes: `useCreateItemMutation` (Task 5); `useUnitsOfMeasureQuery` (Task 4); `createItemSchema`, `CreateItemInput` (Task 2); `Item`, `UnitOfMeasure` (Task 2).
+- Consumes: `useItemsQuery` (Task 4, infinite); `useCreateItemMutation` (Task 5); `useUnitsOfMeasureQuery` (Task 4); `createItemSchema`, `CreateItemInput` (Task 2); `buildItemPayload` (Task 2); `Item`, `UnitOfMeasure` (Task 2).
 - Produces:
-  - `ItemPicker` props `{ value: string; onChange: (itemId: string) => void; items: Item[]; isPending: boolean; isError: boolean; error?: string; onCreateItem: () => void }`.
+  - `ItemPicker` props `{ orgId: string | undefined; value: string; selectedLabel: string | null; onChange: (item: Item) => void; error?: string; onCreateItem: () => void }`.
   - `CreateItemSheet` + `interface CreateItemSheetRef { present: () => void }`, props `{ ref?: Ref<CreateItemSheetRef>; orgId: string | undefined; onCreated: (item: Item) => void }`.
 
 - [ ] **Step 1: Create `ItemPicker.tsx`**
 
 ```tsx
+import {
+  BottomSheetBackdrop,
+  BottomSheetFlatList,
+  BottomSheetModal,
+  type BottomSheetBackdropProps,
+} from "@gorhom/bottom-sheet";
 import { ChevronDown, Package, Plus, Search } from "lucide-react-native";
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 
-import { BottomSheet, type BottomSheetRef } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
 import { SelectableOption } from "@/components/ui/SelectableOption";
 import { Text } from "@/components/ui/Text";
 import { TextInput } from "@/components/ui/TextInput";
 import { useThemeColors } from "@/hooks/useThemeColors";
 
+import { useItemsQuery } from "../queries";
 import type { Item } from "../types";
 
 export interface ItemPickerProps {
+  orgId: string | undefined;
   value: string;
-  onChange: (itemId: string) => void;
-  items: Item[];
-  isPending: boolean;
-  isError: boolean;
+  /** Selected item's name for the field display (the item may not be on the
+   *  currently-loaded pages, so the parent supplies its label). */
+  selectedLabel: string | null;
+  onChange: (item: Item) => void;
   error?: string;
   onCreateItem: () => void;
 }
 
-/** Item selector: a pressable field opening a searchable BottomSheet list. */
+/**
+ * Item selector: a pressable field opening a sheet that searches items
+ * server-side (debounced) and pages through them with an infinite list. Built
+ * on the gorhom primitives (not the shared BottomSheet) so a scrollable,
+ * paging `BottomSheetFlatList` can sit below a pinned search field.
+ */
 export function ItemPicker({
+  orgId,
   value,
+  selectedLabel,
   onChange,
-  items,
-  isPending,
-  isError,
   error,
   onCreateItem,
 }: ItemPickerProps) {
   const colors = useThemeColors();
-  const sheetRef = useRef<BottomSheetRef>(null);
+  const sheetRef = useRef<BottomSheetModal>(null);
   const requestCreateRef = useRef(false);
   const [search, setSearch] = useState("");
+  const [debounced, setDebounced] = useState("");
 
-  const selected = items.find((item) => item.id === value);
-  const disabled = isPending || isError;
+  // Debounce the search term so each keystroke doesn't fire a request.
+  useEffect(() => {
+    const timer = setTimeout(() => setDebounced(search.trim()), 250);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  const query = useItemsQuery(orgId, debounced);
+  const items = useMemo(
+    () => query.data?.pages.flatMap((page) => page.results) ?? [],
+    [query.data],
+  );
+
+  const snapPoints = useMemo(() => ["90%"], []);
   const stateClass = error ? "border-error" : "border-border";
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return items;
-    return items.filter((item) => item.name.toLowerCase().includes(q));
-  }, [items, search]);
+  const renderBackdrop = useCallback(
+    (props: BottomSheetBackdropProps) => (
+      <BottomSheetBackdrop
+        {...props}
+        appearsOnIndex={0}
+        disappearsOnIndex={-1}
+        pressBehavior="close"
+      />
+    ),
+    [],
+  );
 
-  const select = (itemId: string) => {
-    onChange(itemId);
+  const select = (item: Item) => {
+    onChange(item);
     setSearch("");
     sheetRef.current?.dismiss();
   };
@@ -1169,26 +1285,12 @@ export function ItemPicker({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Select item"
-        disabled={disabled}
         onPress={() => sheetRef.current?.present()}
-        className={`h-12 flex-row items-center rounded-brand-input border bg-surface px-4 ${stateClass} ${
-          disabled ? "opacity-60" : "active:opacity-80"
-        }`}
+        className={`h-12 flex-row items-center rounded-brand-input border bg-surface px-4 active:opacity-80 ${stateClass}`}
       >
-        {isPending ? (
-          <View className="flex-1 flex-row items-center gap-2">
-            <ActivityIndicator size="small" color={colors.textMuted} />
-            <Text tone="muted" className="flex-1">
-              Loading items…
-            </Text>
-          </View>
-        ) : isError ? (
-          <Text tone="error" className="flex-1" numberOfLines={1}>
-            Couldn&apos;t load items
-          </Text>
-        ) : selected ? (
+        {selectedLabel ? (
           <Text className="flex-1" numberOfLines={1}>
-            {selected.name}
+            {selectedLabel}
           </Text>
         ) : (
           <Text tone="muted" className="flex-1">
@@ -1204,52 +1306,95 @@ export function ItemPicker({
         </Text>
       ) : null}
 
-      <BottomSheet ref={sheetRef} onDismiss={handleDismiss}>
-        <Text variant="h3" className="mb-4">
-          Select an item
-        </Text>
+      <BottomSheetModal
+        ref={sheetRef}
+        snapPoints={snapPoints}
+        enableDynamicSizing={false}
+        onDismiss={handleDismiss}
+        backdropComponent={renderBackdrop}
+        backgroundStyle={{ backgroundColor: colors.card }}
+        handleIndicatorStyle={{ backgroundColor: colors.border }}
+        keyboardBehavior="interactive"
+        keyboardBlurBehavior="restore"
+        android_keyboardInputMode="adjustResize"
+      >
+        <View className="flex-1 px-6 pb-8 pt-2">
+          <Text variant="h3" className="mb-4">
+            Select an item
+          </Text>
 
-        <View className="mb-4">
-          <TextInput
-            bottomSheet
-            icon={<Search size={18} color={colors.textMuted} />}
-            value={search}
-            onChangeText={setSearch}
-            placeholder="Search items"
-            autoCapitalize="none"
+          {/* Pinned above the list (a stable element, so it keeps focus). */}
+          <View className="mb-3">
+            <TextInput
+              bottomSheet
+              icon={<Search size={18} color={colors.textMuted} />}
+              value={search}
+              onChangeText={setSearch}
+              placeholder="Search items"
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+          </View>
+
+          <BottomSheetFlatList
+            data={items}
+            keyExtractor={(item) => item.id}
+            keyboardShouldPersistTaps="handled"
+            renderItem={({ item }) => (
+              <View className="pb-2">
+                <SelectableOption
+                  selected={item.id === value}
+                  onPress={() => select(item)}
+                  title={item.name}
+                  description={
+                    item.tracks_expiration ? "Tracks expiration" : undefined
+                  }
+                  icon={<Package size={20} color={colors.primary} />}
+                />
+              </View>
+            )}
+            onEndReached={() => {
+              if (query.hasNextPage && !query.isFetchingNextPage) {
+                query.fetchNextPage();
+              }
+            }}
+            onEndReachedThreshold={0.5}
+            ListEmptyComponent={
+              query.isPending ? (
+                <View className="items-center py-8">
+                  <ActivityIndicator color={colors.textMuted} />
+                </View>
+              ) : query.isError ? (
+                <Text tone="error" className="py-4">
+                  Couldn&apos;t load items
+                </Text>
+              ) : (
+                <Text tone="muted" className="py-4">
+                  {debounced
+                    ? "No items match your search."
+                    : "No items yet — create your first one below."}
+                </Text>
+              )
+            }
+            ListFooterComponent={
+              query.isFetchingNextPage ? (
+                <View className="items-center py-4">
+                  <ActivityIndicator size="small" color={colors.textMuted} />
+                </View>
+              ) : null
+            }
           />
-        </View>
 
-        <View className="mb-4 gap-2">
-          {filtered.length === 0 ? (
-            <Text tone="muted" className="py-2">
-              {items.length === 0
-                ? "No items yet — create your first one below."
-                : "No items match your search."}
-            </Text>
-          ) : (
-            filtered.map((item) => (
-              <SelectableOption
-                key={item.id}
-                selected={item.id === value}
-                onPress={() => select(item.id)}
-                title={item.name}
-                description={
-                  item.tracks_expiration ? "Tracks expiration" : undefined
-                }
-                icon={<Package size={20} color={colors.primary} />}
-              />
-            ))
-          )}
+          <View className="pt-3">
+            <Button
+              label="Create new item"
+              variant="secondary"
+              icon={<Plus size={18} color={colors.textMain} />}
+              onPress={requestCreate}
+            />
+          </View>
         </View>
-
-        <Button
-          label="Create new item"
-          variant="secondary"
-          icon={<Plus size={18} color={colors.textMain} />}
-          onPress={requestCreate}
-        />
-      </BottomSheet>
+      </BottomSheetModal>
     </View>
   );
 }
@@ -1603,14 +1748,14 @@ Ties the pieces together: the stocking form with its own RHF state, both pickers
 - Create: `src/features/inventory/components/AddItemForm.tsx`
 
 **Interfaces:**
-- Consumes: `ItemPicker`/`CreateItemSheet` (Task 7), `UomPicker`/`CreateUomSheet` (Task 6), `ExpirationDateField` (Task 8); `useItemsQuery`/`useUnitsOfMeasureQuery` (Task 4); `useCreateStockAdjustmentMutation` (Task 5); `stockAdjustmentSchema`/`StockAdjustmentInput` (Task 1); `buildAdjustmentPayload` (Task 2).
+- Consumes: `ItemPicker`/`CreateItemSheet` (Task 7), `UomPicker`/`CreateUomSheet` (Task 6), `ExpirationDateField` (Task 8); `useUnitsOfMeasureQuery` (Task 4); `useCreateStockAdjustmentMutation` (Task 5); `stockAdjustmentSchema`/`StockAdjustmentInput` (Task 1); `buildAdjustmentPayload`/`toIsoDateString` (Task 2). (The item list/search is owned by `ItemPicker`, not this form.)
 - Produces: `AddItemForm` props `{ orgId: string | undefined; unitId: string; onAdded: (summary: AddedItemSummary) => void; onDone: () => void }`, and `interface AddedItemSummary { key: string; itemName: string; quantity: string; unitAbbreviation: string; expirationDate: string | null }`.
 
 - [ ] **Step 1: Create `AddItemForm.tsx`**
 
 ```tsx
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { View } from "react-native";
 
@@ -1622,7 +1767,7 @@ import { getErrorMessage } from "@/lib/api-error";
 
 import { buildAdjustmentPayload, toIsoDateString } from "../adjustment-payload";
 import { useCreateStockAdjustmentMutation } from "../mutations";
-import { useItemsQuery, useUnitsOfMeasureQuery } from "../queries";
+import { useUnitsOfMeasureQuery } from "../queries";
 import { stockAdjustmentSchema, type StockAdjustmentInput } from "../schemas";
 import type { Item, UnitOfMeasure } from "../types";
 import {
@@ -1661,8 +1806,10 @@ const EMPTY: StockAdjustmentInput = {
  *  item tracks expiration) a date; each Add posts one stock adjustment. */
 export function AddItemForm({ orgId, unitId, onAdded, onDone }: AddItemFormProps) {
   const toast = useToast();
-  const itemsQuery = useItemsQuery(orgId);
   const uomsQuery = useUnitsOfMeasureQuery(orgId);
+  // The picker owns the item search/query; the form only tracks the chosen item
+  // (for the field label, the session summary, and default-unit prefill).
+  const [selectedItem, setSelectedItem] = useState<Item | null>(null);
   const addMutation = useCreateStockAdjustmentMutation(orgId, unitId);
   const itemSheetRef = useRef<CreateItemSheetRef>(null);
   const uomSheetRef = useRef<CreateUomSheetRef>(null);
@@ -1674,25 +1821,27 @@ export function AddItemForm({ orgId, unitId, onAdded, onDone }: AddItemFormProps
       mode: "onChange",
     });
 
-  const items = itemsQuery.data?.results ?? [];
   const uoms = uomsQuery.data?.results ?? [];
   const tracksExpiration = watch("tracksExpiration");
 
-  // Selecting an item derives its expiration behaviour and pre-fills its
-  // default unit. Shared by the picker and the inline-create success handler.
-  const applyItem = (item: Item | undefined, itemId: string) => {
-    setValue("item", itemId, { shouldValidate: true, shouldDirty: true });
-    const tracks = item?.tracks_expiration ?? false;
-    setValue("tracksExpiration", tracks, { shouldValidate: true });
-    if (!tracks) setValue("expirationDate", null, { shouldValidate: true });
-    if (item?.default_unit_of_measure) {
+  // Selecting an item (from the picker or inline-create) derives its expiration
+  // behaviour and pre-fills its default unit.
+  const applyItem = (item: Item) => {
+    setSelectedItem(item);
+    setValue("item", item.id, { shouldValidate: true, shouldDirty: true });
+    setValue("tracksExpiration", item.tracks_expiration, {
+      shouldValidate: true,
+    });
+    if (!item.tracks_expiration) {
+      setValue("expirationDate", null, { shouldValidate: true });
+    }
+    if (item.default_unit_of_measure) {
       setValue("unitOfMeasure", item.default_unit_of_measure, {
         shouldValidate: true,
       });
     }
   };
 
-  const handleItemCreated = (item: Item) => applyItem(item, item.id);
   const handleUomCreated = (uom: UnitOfMeasure) =>
     setValue("unitOfMeasure", uom.id, { shouldValidate: true, shouldDirty: true });
 
@@ -1700,15 +1849,13 @@ export function AddItemForm({ orgId, unitId, onAdded, onDone }: AddItemFormProps
     const uom = uoms.find((u) => u.id === id);
     return uom?.abbreviation || uom?.name || "";
   };
-  const itemLabel = (id: string) =>
-    items.find((i) => i.id === id)?.name ?? "Item";
 
   const submit = handleSubmit((values) => {
     addMutation.mutate(buildAdjustmentPayload(values), {
       onSuccess: () => {
         onAdded({
           key: `${values.item}-${Date.now()}`,
-          itemName: itemLabel(values.item),
+          itemName: selectedItem?.name ?? "Item",
           quantity: values.quantity.trim(),
           unitAbbreviation: uomLabel(values.unitOfMeasure),
           expirationDate:
@@ -1717,6 +1864,7 @@ export function AddItemForm({ orgId, unitId, onAdded, onDone }: AddItemFormProps
               : null,
         });
         reset(EMPTY);
+        setSelectedItem(null);
         toast.show({
           variant: "success",
           title: "Added",
@@ -1734,16 +1882,10 @@ export function AddItemForm({ orgId, unitId, onAdded, onDone }: AddItemFormProps
           name="item"
           render={({ field: { value } }) => (
             <ItemPicker
+              orgId={orgId}
               value={value}
-              onChange={(itemId) =>
-                applyItem(
-                  items.find((i) => i.id === itemId),
-                  itemId,
-                )
-              }
-              items={items}
-              isPending={itemsQuery.isPending && !!orgId}
-              isError={itemsQuery.isError}
+              selectedLabel={selectedItem?.name ?? null}
+              onChange={applyItem}
               error={formState.errors.item?.message}
               onCreateItem={() => itemSheetRef.current?.present()}
             />
@@ -1822,7 +1964,7 @@ export function AddItemForm({ orgId, unitId, onAdded, onDone }: AddItemFormProps
       <CreateItemSheet
         ref={itemSheetRef}
         orgId={orgId}
-        onCreated={handleItemCreated}
+        onCreated={applyItem}
       />
       <CreateUomSheet
         ref={uomSheetRef}
@@ -2039,18 +2181,18 @@ git commit -m "feat: wire add-items screen to the location empty state"
 ## Self-Review
 
 **Spec coverage:**
+- Server-side item search (`?search=` on `ItemListCreateView`) → Task 0 (backend, TDD). ✓
 - Navigation flat route + layout + button wiring → Task 11. ✓
 - Data layer (types/api/queries/mutations/schemas) → Tasks 2–5. ✓
-- ItemPicker + CreateItemSheet, UomPicker + CreateUomSheet, ExpirationDateField, AddItemForm, AddItemsScreen → Tasks 6–10. ✓
+- ItemPicker (infinite + server search) + CreateItemSheet, UomPicker + CreateUomSheet, ExpirationDateField, AddItemForm, AddItemsScreen → Tasks 6–10. ✓
 - Option-3 UX (stay-on-screen, running list, one adjustment per Add) → Tasks 9–10. ✓
 - Expiration required iff tracks-expiration; quantity > 0; UoM required → Task 1 schema + tests. ✓
 - Lot number deferred; adjustment_type always "add" → payload builder (Task 2). ✓
 - Date picker mobile-only + web-guarded → Task 8. ✓
 - Empty-catalog first-run (create is the hero) → ItemPicker empty state (Task 7). ✓
 - Invalidate overview on Add → Task 5 mutation. ✓
-- Testing (Option B: pure-logic Jest) → Tasks 1–2. ✓
-- **Deviation from spec:** spec said "useItemsQuery (infinite + search)"; this plan uses a single-page fetch + client-side filter because the backend has no `search` param (documented in Global Constraints and the spec's Out-of-scope). Acceptable for first iteration.
+- Testing (Option B: pure-logic Jest for the app; pytest for the backend search) → Tasks 0–2. ✓
 
 **Placeholder scan:** none — every code step contains complete code; every command has expected output.
 
-**Type consistency:** `StockAdjustmentInput`, `CreateItemInput`, `CreateUomInput`, `AddedItemSummary`, `CreateItemSheetRef`, `CreateUomSheetRef`, and the request types are defined once (Tasks 1/2/6/7/9) and consumed with matching names/signatures downstream. Query keys `items`/`unitsOfMeasure` and mutation/hook names line up across Tasks 4/5/6/7/9.
+**Type consistency:** `StockAdjustmentInput`, `CreateItemInput`, `CreateUomInput`, `AddedItemSummary`, `CreateItemSheetRef`, `CreateUomSheetRef`, and the request types are defined once (Tasks 1/2/6/7/9) and consumed with matching names/signatures downstream. The item search plumbing is consistent end-to-end: `fetchItems(orgId, page, search)` (Task 3) → `inventoryKeys.items(orgId, search)` + `useItemsQuery(orgId, search)` infinite (Task 4) → `ItemPicker` owns the query and returns the full `Item` via `onChange(item)` (Task 7) → `AddItemForm.applyItem(item)` consumes it (Task 9). `useCreateItemMutation` invalidates the `["inventory","items",orgId]` prefix (Task 5), matching the keys.

@@ -70,7 +70,12 @@ to the org. Returns the created item (with `id`, `tracks_expiration`,
 `default_unit_of_measure`).
 
 ### List / search items — `GET /api/organizations/{orgId}/items/`
-Paginated. Used to populate the item picker.
+Paginated (page-number, `page`/`page_size`, `max_page_size` 100). Used to populate
+the item picker. **Requires a backend change:** `ItemListCreateView` gains a
+`?search=` query param that case-insensitively matches `name` or `sku`, so the
+picker searches server-side and scrolls through hundreds of items via
+`useInfiniteQuery` rather than capping at one page. Existing `parent` /
+`tracks_expiration` filters are unchanged.
 
 ### Units of measure — `GET|POST /api/organizations/{orgId}/units-of-measure/`
 List for the UoM picker; POST `{ name, abbreviation? }` for inline create.
