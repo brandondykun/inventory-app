@@ -1,0 +1,217 @@
+import {
+  BottomSheetBackdrop,
+  BottomSheetFlatList,
+  BottomSheetModal,
+  type BottomSheetBackdropProps,
+} from "@gorhom/bottom-sheet";
+import { ChevronDown, Package, Plus, Search } from "lucide-react-native";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ActivityIndicator, Pressable, View } from "react-native";
+
+import { Button } from "@/components/ui/Button";
+import { SelectableOption } from "@/components/ui/SelectableOption";
+import { Text } from "@/components/ui/Text";
+import { TextInput } from "@/components/ui/TextInput";
+import { useThemeColors } from "@/hooks/useThemeColors";
+
+import { useItemsQuery } from "../queries";
+import type { Item } from "../types";
+
+export interface ItemPickerProps {
+  orgId: string | undefined;
+  value: string;
+  /** Selected item's name for the field display (the item may not be on the
+   *  currently-loaded pages, so the parent supplies its label). */
+  selectedLabel: string | null;
+  onChange: (item: Item) => void;
+  error?: string;
+  onCreateItem: () => void;
+}
+
+/**
+ * Item selector: a pressable field opening a sheet that searches items
+ * server-side (debounced) and pages through them with an infinite list. Built
+ * on the gorhom primitives (not the shared BottomSheet) so a scrollable,
+ * paging `BottomSheetFlatList` can sit below a pinned search field.
+ */
+export function ItemPicker({
+  orgId,
+  value,
+  selectedLabel,
+  onChange,
+  error,
+  onCreateItem,
+}: ItemPickerProps) {
+  const colors = useThemeColors();
+  const sheetRef = useRef<BottomSheetModal>(null);
+  const requestCreateRef = useRef(false);
+  const [search, setSearch] = useState("");
+  const [debounced, setDebounced] = useState("");
+
+  // Debounce the search term so each keystroke doesn't fire a request.
+  useEffect(() => {
+    const timer = setTimeout(() => setDebounced(search.trim()), 250);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  const query = useItemsQuery(orgId, debounced);
+  const items = useMemo(
+    () => query.data?.pages.flatMap((page) => page.results) ?? [],
+    [query.data],
+  );
+
+  const snapPoints = useMemo(() => ["90%"], []);
+  const stateClass = error ? "border-error" : "border-border";
+
+  const renderBackdrop = useCallback(
+    (props: BottomSheetBackdropProps) => (
+      <BottomSheetBackdrop
+        {...props}
+        appearsOnIndex={0}
+        disappearsOnIndex={-1}
+        pressBehavior="close"
+      />
+    ),
+    [],
+  );
+
+  const select = (item: Item) => {
+    onChange(item);
+    setSearch("");
+    sheetRef.current?.dismiss();
+  };
+
+  const requestCreate = () => {
+    requestCreateRef.current = true;
+    sheetRef.current?.dismiss();
+  };
+
+  const handleDismiss = () => {
+    setSearch("");
+    if (requestCreateRef.current) {
+      requestCreateRef.current = false;
+      onCreateItem();
+    }
+  };
+
+  return (
+    <View className="gap-1.5">
+      <Text variant="label" tone="muted">
+        Item
+      </Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Select item"
+        onPress={() => sheetRef.current?.present()}
+        className={`h-12 flex-row items-center rounded-brand-input border bg-surface px-4 active:opacity-80 ${stateClass}`}
+      >
+        {selectedLabel ? (
+          <Text className="flex-1" numberOfLines={1}>
+            {selectedLabel}
+          </Text>
+        ) : (
+          <Text tone="muted" className="flex-1">
+            Select an item
+          </Text>
+        )}
+        <ChevronDown size={20} color={colors.textMuted} />
+      </Pressable>
+
+      {error ? (
+        <Text variant="bodySmall" tone="error">
+          {error}
+        </Text>
+      ) : null}
+
+      <BottomSheetModal
+        ref={sheetRef}
+        snapPoints={snapPoints}
+        enableDynamicSizing={false}
+        onDismiss={handleDismiss}
+        backdropComponent={renderBackdrop}
+        backgroundStyle={{ backgroundColor: colors.card }}
+        handleIndicatorStyle={{ backgroundColor: colors.border }}
+        keyboardBehavior="interactive"
+        keyboardBlurBehavior="restore"
+        android_keyboardInputMode="adjustResize"
+      >
+        <View className="flex-1 px-6 pb-8 pt-2">
+          <Text variant="h3" className="mb-4">
+            Select an item
+          </Text>
+
+          {/* Pinned above the list (a stable element, so it keeps focus). */}
+          <View className="mb-3">
+            <TextInput
+              bottomSheet
+              icon={<Search size={18} color={colors.textMuted} />}
+              value={search}
+              onChangeText={setSearch}
+              placeholder="Search items"
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+          </View>
+
+          <BottomSheetFlatList
+            data={items}
+            keyExtractor={(item) => item.id}
+            keyboardShouldPersistTaps="handled"
+            renderItem={({ item }) => (
+              <View className="pb-2">
+                <SelectableOption
+                  selected={item.id === value}
+                  onPress={() => select(item)}
+                  title={item.name}
+                  description={
+                    item.tracks_expiration ? "Tracks expiration" : undefined
+                  }
+                  icon={<Package size={20} color={colors.primary} />}
+                />
+              </View>
+            )}
+            onEndReached={() => {
+              if (query.hasNextPage && !query.isFetchingNextPage) {
+                query.fetchNextPage();
+              }
+            }}
+            onEndReachedThreshold={0.5}
+            ListEmptyComponent={
+              query.isPending ? (
+                <View className="items-center py-8">
+                  <ActivityIndicator color={colors.textMuted} />
+                </View>
+              ) : query.isError ? (
+                <Text tone="error" className="py-4">
+                  Couldn&apos;t load items
+                </Text>
+              ) : (
+                <Text tone="muted" className="py-4">
+                  {debounced
+                    ? "No items match your search."
+                    : "No items yet — create your first one below."}
+                </Text>
+              )
+            }
+            ListFooterComponent={
+              query.isFetchingNextPage ? (
+                <View className="items-center py-4">
+                  <ActivityIndicator size="small" color={colors.textMuted} />
+                </View>
+              ) : null
+            }
+          />
+
+          <View className="pt-3">
+            <Button
+              label="Create new item"
+              variant="secondary"
+              icon={<Plus size={18} color={colors.textMain} />}
+              onPress={requestCreate}
+            />
+          </View>
+        </View>
+      </BottomSheetModal>
+    </View>
+  );
+}
