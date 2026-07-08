@@ -9,7 +9,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Button } from "@/components/ui/Button";
 import { SelectableOption } from "@/components/ui/SelectableOption";
 import { Text } from "@/components/ui/Text";
 import { TextInput } from "@/components/ui/TextInput";
@@ -148,9 +147,25 @@ export function ItemPicker({
         android_keyboardInputMode="adjustResize"
       >
         <View className="flex-1 px-6 pb-8 pt-2">
-          <Text variant="h3" className="mb-4">
-            Select an item
-          </Text>
+          <View className="mb-4 flex-row items-center justify-between gap-3">
+            <Text variant="h3">Select an item</Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Create new item"
+              onPress={openCreate}
+              hitSlop={8}
+              className="flex-row items-center gap-1 active:opacity-60"
+            >
+              <Plus size={16} color={colors.primary} />
+              <Text
+                variant="bodySmall"
+                className="font-semibold"
+                style={{ color: colors.primary }}
+              >
+                Create new item
+              </Text>
+            </Pressable>
+          </View>
 
           {/* Pinned above the list (a stable element, so it keeps focus). */}
           <View className="mb-3">
@@ -201,7 +216,7 @@ export function ItemPicker({
                 <Text tone="muted" className="py-4">
                   {debounced
                     ? "No items match your search."
-                    : "No items yet — create your first one below."}
+                    : "No items yet — create your first one above."}
                 </Text>
               )
             }
@@ -213,15 +228,6 @@ export function ItemPicker({
               ) : null
             }
           />
-
-          <View className="pt-3">
-            <Button
-              label="Create new item"
-              variant="secondary"
-              icon={<Plus size={18} color={colors.textMain} />}
-              onPress={openCreate}
-            />
-          </View>
         </View>
       </BottomSheetModal>
 
