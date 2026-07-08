@@ -19,14 +19,25 @@ import type {
 /** Units are paged; the list screen loads more as you scroll. */
 export const UNITS_PAGE_SIZE = 25;
 
-/** One page of an organization's inventory units ("locations"), by page number. */
+/**
+ * One page of an organization's top-level inventory units ("locations"), by
+ * page number. `parent__isnull=true` scopes the list to roots — sub-units live
+ * under their parent and are seen via that location's detail screen, not this
+ * flat landing list.
+ */
 export async function fetchInventoryUnits(
   orgId: string,
   page: number,
 ): Promise<Paginated<InventoryUnit>> {
   const { data } = await apiClient.get<Paginated<InventoryUnit>>(
     `/api/organizations/${orgId}/units/`,
-    { params: { page, page_size: UNITS_PAGE_SIZE } },
+    {
+      params: {
+        page,
+        page_size: UNITS_PAGE_SIZE,
+        parent__isnull: true,
+      },
+    },
   );
   return data;
 }
