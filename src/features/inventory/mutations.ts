@@ -2,11 +2,21 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import type { Paginated } from "@/features/organizations/types";
 
-import { createInventoryUnit, createUnitType } from "./api";
+import {
+  createInventoryUnit,
+  createItem,
+  createStockAdjustment,
+  createUnitOfMeasure,
+  createUnitType,
+} from "./api";
 import { inventoryKeys } from "./queries";
 import type {
   CreateInventoryUnitRequest,
+  CreateItemRequest,
+  CreateStockAdjustmentRequest,
+  CreateUnitOfMeasureRequest,
   CreateUnitTypeRequest,
+  UnitOfMeasure,
   UnitType,
 } from "./types";
 
@@ -65,6 +75,64 @@ export function useCreateUnitTypeMutation(orgId: string | undefined) {
       // the "all" list the Inventory screen holds.
       queryClient.invalidateQueries({
         queryKey: [...inventoryKeys.all, "unit-types", orgId ?? ""],
+      });
+    },
+  });
+}
+
+/**
+ * Create a catalog item. The inline create-item sheet hands the created item
+ * straight back to the form (which auto-selects it), so there's no need to prime
+ * the cache — just invalidate every item-search query (all search terms) by
+ * prefix so the picker's lists refetch and include the new item.
+ */
+export function useCreateItemMutation(orgId: string | undefined) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: CreateItemRequest) =>
+      createItem(orgId as string, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: [...inventoryKeys.all, "items", orgId ?? ""],
+      });
+    },
+  });
+}
+
+/** Create a unit of measure; same cache-insert-then-invalidate pattern as items. */
+export function useCreateUnitOfMeasureMutation(orgId: string | undefined) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: CreateUnitOfMeasureRequest) =>
+      createUnitOfMeasure(orgId as string, payload),
+    onSuccess: (created) => {
+      const key = inventoryKeys.unitsOfMeasure(orgId ?? "");
+      queryClient.setQueryData<Paginated<UnitOfMeasure>>(key, (prev) =>
+        prev
+          ? { ...prev, count: prev.count + 1, results: [created, ...prev.results] }
+          : prev,
+      );
+      queryClient.invalidateQueries({ queryKey: key });
+    },
+  });
+}
+
+/**
+ * Add stock to a unit. On success invalidate that unit's overview so the
+ * location-detail screen shows the new/updated item and counts when the user
+ * returns. Idle until both an org id and unit id are known.
+ */
+export function useCreateStockAdjustmentMutation(
+  orgId: string | undefined,
+  unitId: string | undefined,
+) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: CreateStockAdjustmentRequest) =>
+      createStockAdjustment(orgId as string, unitId as string, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: inventoryKeys.overview(orgId ?? "", unitId ?? ""),
       });
     },
   });
