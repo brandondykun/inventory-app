@@ -143,21 +143,30 @@ export function LocationDetailScreen() {
               );
             }
 
-            // Contiguous item/kit/subitem rows read as one grouped card. The
-            // whole outline lives on this wrapper (which follows the corner
-            // radius): side + bottom borders on every row give the separators
-            // and the card's bottom edge, the first row adds the top border +
-            // rounded top, and the last row rounds the bottom. Drawing the
-            // bottom border here — rather than on each row's content — keeps it
-            // from being sliced off at the rounded corners by `overflow-hidden`
-            // (which still clips each row's square `bg-card` to the shape).
+            // Contiguous item/kit/subitem rows read as one grouped card, built
+            // from two nested views. The OUTER view carries the border + corner
+            // radius but NOT overflow-hidden: combining overflow-hidden with a
+            // border and a radius makes RN clip the border stroke itself at the
+            // rounded corners (the "shaved corner" artifact). The INNER view
+            // carries overflow-hidden + the matching radius to clip each row's
+            // square `bg-card` to the rounded shape, and has no border of its
+            // own. Side + bottom borders sit on every row (separators + the
+            // card's bottom edge); the first adds the top border + rounded top,
+            // the last rounds the bottom.
             const isGroupStart =
               index === 0 || rows[index - 1].kind === "subunit";
             const isGroupEnd = index === rows.length - 1;
-            const groupClassName = [
-              "overflow-hidden border-x border-b border-border bg-card",
+            const outerClassName = [
+              "border-x border-b border-border bg-card",
               isGroupStart ? "rounded-t-brand-card border-t" : "",
               isGroupEnd ? "rounded-b-brand-card mb-3" : "",
+            ]
+              .filter(Boolean)
+              .join(" ");
+            const clipClassName = [
+              "overflow-hidden",
+              isGroupStart ? "rounded-t-brand-card" : "",
+              isGroupEnd ? "rounded-b-brand-card" : "",
             ]
               .filter(Boolean)
               .join(" ");
@@ -175,7 +184,11 @@ export function LocationDetailScreen() {
                 <ItemRow data={row.data} />
               );
 
-            return <View className={groupClassName}>{content}</View>;
+            return (
+              <View className={outerClassName}>
+                <View className={clipClassName}>{content}</View>
+              </View>
+            );
           }}
           ListHeaderComponent={
             <LocationDetailHeader
