@@ -1,9 +1,9 @@
 import { Calendar } from "lucide-react-native";
 import { useColorScheme } from "nativewind";
-import { useState } from "react";
-import { Modal, Platform, Pressable, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useRef, useState } from "react";
+import { Platform, Pressable, View } from "react-native";
 
+import { BottomSheet, type BottomSheetRef } from "@/components/ui/BottomSheet";
 import { Text } from "@/components/ui/Text";
 import { useThemeColors } from "@/hooks/useThemeColors";
 
@@ -27,10 +27,10 @@ export function ExpirationDateField({
 }: ExpirationDateFieldProps) {
   const colors = useThemeColors();
   const { colorScheme } = useColorScheme();
-  const insets = useSafeAreaInsets();
+  const sheetRef = useRef<BottomSheetRef>(null);
   const [show, setShow] = useState(false);
-  // iOS renders the picker inline inside our modal, so it edits a draft that's
-  // only committed on "Done" (Android's dialog commits on selection instead).
+  // iOS edits a draft inside the sheet that only commits on "Done" (Android's
+  // dialog commits on selection instead).
   const [draft, setDraft] = useState<Date | null>(null);
   const stateClass = error ? "border-error" : "border-border";
 
@@ -61,7 +61,8 @@ export function ExpirationDateField({
 
   const open = () => {
     setDraft(value ?? new Date());
-    setShow(true);
+    if (Platform.OS === "ios") sheetRef.current?.present();
+    else setShow(true);
   };
 
   return (
@@ -86,63 +87,49 @@ export function ExpirationDateField({
       </Pressable>
 
       {Platform.OS === "ios" ? (
-        // iOS: the native picker renders inline (display="default" would drop a
-        // compact chip into the form that never visibly opens), so present it in
-        // a bottom sheet modal with explicit Cancel/Done controls.
-        <Modal
-          visible={show}
-          transparent
-          animationType="slide"
-          onRequestClose={() => setShow(false)}
-        >
-          <Pressable
-            className="flex-1 justify-end"
-            style={{ backgroundColor: "rgba(0,0,0,0.4)" }}
-            onPress={() => setShow(false)}
-          >
-            <Pressable
-              className="rounded-t-brand-card border-t border-border bg-card"
-              style={{ paddingBottom: insets.bottom }}
-              onPress={() => {}}
-            >
-              <View className="flex-row items-center justify-between border-b border-border px-4 py-3">
-                <Pressable
-                  onPress={() => setShow(false)}
-                  hitSlop={8}
-                  accessibilityRole="button"
-                >
-                  <Text tone="muted">Cancel</Text>
-                </Pressable>
-                <Text className="font-semibold">Expiration date</Text>
-                <Pressable
-                  onPress={() => {
-                    onChange(draft ?? new Date());
-                    setShow(false);
-                  }}
-                  hitSlop={8}
-                  accessibilityRole="button"
-                >
-                  <Text
-                    className="font-semibold"
-                    style={{ color: colors.primary }}
-                  >
-                    Done
-                  </Text>
-                </Pressable>
-              </View>
-              <DateTimePicker
-                value={draft ?? new Date()}
-                mode="date"
-                display="spinner"
-                themeVariant={colorScheme === "dark" ? "dark" : "light"}
-                textColor={colors.textMain}
-                onChange={(_event, selectedDate) => {
-                  if (selectedDate) setDraft(selectedDate);
+        // iOS: present the picker in the shared bottom sheet for visual
+        // consistency with the item/unit pickers. The inline (calendar) display
+        // is tap-based, so it doesn't fight the sheet's drag-to-dismiss gesture
+        // the way the spinner wheel would, and it self-sizes.
+        <BottomSheet ref={sheetRef}>
+          <View className="gap-2">
+            <View className="flex-row items-center justify-between">
+              <Pressable
+                onPress={() => sheetRef.current?.dismiss()}
+                hitSlop={8}
+                accessibilityRole="button"
+              >
+                <Text tone="muted">Cancel</Text>
+              </Pressable>
+              <Text className="font-semibold">Expiration date</Text>
+              <Pressable
+                onPress={() => {
+                  onChange(draft ?? new Date());
+                  sheetRef.current?.dismiss();
                 }}
-              />
-            </Pressable>
-          </Pressable>
-        </Modal>
+                hitSlop={8}
+                accessibilityRole="button"
+              >
+                <Text
+                  className="font-semibold"
+                  style={{ color: colors.primary }}
+                >
+                  Done
+                </Text>
+              </Pressable>
+            </View>
+            <DateTimePicker
+              value={draft ?? new Date()}
+              mode="date"
+              display="inline"
+              themeVariant={colorScheme === "dark" ? "dark" : "light"}
+              accentColor={colors.primary}
+              onChange={(_event, selectedDate) => {
+                if (selectedDate) setDraft(selectedDate);
+              }}
+            />
+          </View>
+        </BottomSheet>
       ) : show ? (
         // Android: the picker is itself a system dialog; it commits (or cancels)
         // on selection and dismisses itself.
