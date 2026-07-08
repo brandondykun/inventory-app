@@ -1,6 +1,12 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 
-import { fetchInventoryUnits, fetchUnitOverview, fetchUnitTypes } from "./api";
+import {
+  fetchInventoryUnits,
+  fetchItems,
+  fetchUnitOverview,
+  fetchUnitTypes,
+  fetchUnitsOfMeasure,
+} from "./api";
 import type { UnitLevel } from "./types";
 
 /** Feature-namespaced query keys — reads and invalidations share these. */
@@ -11,6 +17,10 @@ export const inventoryKeys = {
     [...inventoryKeys.all, "unit-types", orgId, level ?? "all"] as const,
   overview: (orgId: string, unitId: string) =>
     [...inventoryKeys.all, "overview", orgId, unitId] as const,
+  items: (orgId: string, search: string) =>
+    [...inventoryKeys.all, "items", orgId, search] as const,
+  unitsOfMeasure: (orgId: string) =>
+    [...inventoryKeys.all, "units-of-measure", orgId] as const,
 };
 
 /**
@@ -53,5 +63,28 @@ export function useUnitOverviewQuery(
     queryKey: inventoryKeys.overview(orgId ?? "", unitId ?? ""),
     queryFn: () => fetchUnitOverview(orgId as string, unitId as string),
     enabled: !!orgId && !!unitId,
+  });
+}
+
+/** An organization's catalog items, searched server-side and paged for infinite
+ *  scroll. `search` ("" for all) is part of the key so each term caches apart. */
+export function useItemsQuery(orgId: string | undefined, search: string) {
+  return useInfiniteQuery({
+    queryKey: inventoryKeys.items(orgId ?? "", search),
+    queryFn: ({ pageParam }) =>
+      fetchItems(orgId as string, pageParam, search),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage, _allPages, lastPageParam) =>
+      lastPage.next ? lastPageParam + 1 : undefined,
+    enabled: !!orgId,
+  });
+}
+
+/** An organization's units of measure. */
+export function useUnitsOfMeasureQuery(orgId: string | undefined) {
+  return useQuery({
+    queryKey: inventoryKeys.unitsOfMeasure(orgId ?? ""),
+    queryFn: () => fetchUnitsOfMeasure(orgId as string),
+    enabled: !!orgId,
   });
 }
