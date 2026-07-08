@@ -1,19 +1,20 @@
 import { FlashList } from "@shopify/flash-list";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { Plus } from "lucide-react-native";
-import { useMemo, useState } from "react";
+import { MoreVertical, Plus } from "lucide-react-native";
+import { useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { type BottomSheetRef } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
-import { useToast } from "@/components/ui/Toast";
 import { useActiveOrganization } from "@/features/organizations/hooks";
 import { useThemeColors } from "@/hooks/useThemeColors";
 import { getErrorMessage } from "@/lib/api-error";
 
 import { ItemRow } from "../components/ItemRow";
 import { KitRow } from "../components/KitRow";
+import { LocationActionsSheet } from "../components/LocationActionsSheet";
 import { LocationDetailEmpty } from "../components/LocationDetailEmpty";
 import { LocationDetailHeader } from "../components/LocationDetailHeader";
 import { SubUnitCard } from "../components/SubUnitCard";
@@ -30,10 +31,10 @@ export function LocationDetailScreen() {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const toast = useToast();
   const { orgId } = useActiveOrganization();
   const overviewQuery = useUnitOverviewQuery(orgId, id);
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
+  const menuRef = useRef<BottomSheetRef>(null);
 
   const overview = overviewQuery.data;
   const rows = useMemo(
@@ -64,8 +65,11 @@ export function LocationDetailScreen() {
       params: { id, name: overview?.name ?? "" },
     });
 
-  const comingSoon = (message: string) => () =>
-    toast.show({ variant: "info", title: "Coming soon", message });
+  const goCreateParTemplate = () =>
+    router.push({
+      pathname: "/locations/create-par-template",
+      params: { id, name: overview?.name ?? "" },
+    });
 
   const isEmpty =
     !!overview && overview.items.length === 0 && overview.children.length === 0;
@@ -77,13 +81,13 @@ export function LocationDetailScreen() {
           title: overview?.name ?? "Location",
           headerRight: () => (
             <Pressable
-              onPress={goCreateSubdivision}
+              onPress={() => menuRef.current?.present()}
               hitSlop={8}
               accessibilityRole="button"
-              accessibilityLabel="Add subdivision"
+              accessibilityLabel="Location actions"
               className="active:opacity-60"
             >
-              <Plus size={22} color={colors.textMain} />
+              <MoreVertical size={22} color={colors.textMain} />
             </Pressable>
           ),
         }}
@@ -124,7 +128,7 @@ export function LocationDetailScreen() {
           <LocationDetailEmpty
             onAddItems={goAddItems}
             onCreateSubdivision={goCreateSubdivision}
-            onCreateParTemplate={comingSoon("Par templates aren't ready yet.")}
+            onCreateParTemplate={goCreateParTemplate}
           />
         </ScrollView>
       ) : (
@@ -191,21 +195,23 @@ export function LocationDetailScreen() {
             );
           }}
           ListHeaderComponent={
-            <LocationDetailHeader
-              name={overview.name}
-              unitTypeName={overview.unit_type?.name ?? null}
-              itemCount={overview.subtree_item_count}
-              belowParCount={overview.subtree_below_par_count}
-            />
-          }
-          ListFooterComponent={
-            <View className="mt-1">
-              <Button
-                label="Add an item"
-                variant="secondary"
-                icon={<Plus size={18} color={colors.textMain} />}
-                onPress={goAddItems}
+            <View>
+              <LocationDetailHeader
+                name={overview.name}
+                unitTypeName={overview.unit_type?.name ?? null}
+                itemCount={overview.subtree_item_count}
+                belowParCount={overview.subtree_below_par_count}
               />
+              {/* Kept above the list so it stays reachable no matter how long
+                  the item list grows. */}
+              <View className="mb-3">
+                <Button
+                  label="Add an item"
+                  variant="secondary"
+                  icon={<Plus size={18} color={colors.textMain} />}
+                  onPress={goAddItems}
+                />
+              </View>
             </View>
           }
           contentContainerStyle={{
@@ -216,6 +222,14 @@ export function LocationDetailScreen() {
           showsVerticalScrollIndicator={false}
         />
       )}
+
+      <LocationActionsSheet
+        ref={menuRef}
+        locationName={overview?.name}
+        onAddItems={goAddItems}
+        onCreateSubdivision={goCreateSubdivision}
+        onCreateParTemplate={goCreateParTemplate}
+      />
     </View>
   );
 }

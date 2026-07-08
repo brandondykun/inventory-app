@@ -6,7 +6,7 @@ import {
   type PressableProps,
 } from "react-native";
 
-type Variant = "primary" | "secondary" | "ghost";
+type Variant = "primary" | "secondary" | "tonal" | "ghost";
 type IconPosition = "left" | "right";
 
 interface ButtonProps extends Omit<PressableProps, "children"> {
@@ -26,12 +26,16 @@ interface ButtonProps extends Omit<PressableProps, "children"> {
 const containerStyles: Record<Variant, string> = {
   primary: "bg-primary active:opacity-90",
   secondary: "bg-surface active:opacity-80",
+  // One step lighter than `card`/sheet in both schemes, so it stays visible on
+  // elevated surfaces where `secondary` (bg-surface) collides in dark mode.
+  tonal: "bg-surface-strong active:opacity-80",
   ghost: "bg-transparent active:opacity-70",
 };
 
 const labelStyles: Record<Variant, string> = {
   primary: "text-primary-foreground",
   secondary: "text-text",
+  tonal: "text-text",
   ghost: "text-primary",
 };
 

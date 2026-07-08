@@ -136,7 +136,7 @@ export function UnitTypePicker({
         </View>
         <Button
           label="Create new unit type"
-          variant="secondary"
+          variant="tonal"
           icon={<Plus size={18} color={colors.textMain} />}
           onPress={requestCreateType}
         />
