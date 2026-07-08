@@ -3,9 +3,15 @@ import type { Paginated } from "@/features/organizations/types";
 
 import type {
   CreateInventoryUnitRequest,
+  CreateItemRequest,
+  CreateStockAdjustmentRequest,
+  CreateUnitOfMeasureRequest,
   CreateUnitTypeRequest,
   InventoryUnit,
+  Item,
+  StockAdjustment,
   UnitLevel,
+  UnitOfMeasure,
   UnitOverview,
   UnitType,
 } from "./types";
@@ -81,6 +87,77 @@ export async function fetchUnitOverview(
 ): Promise<UnitOverview> {
   const { data } = await apiClient.get<UnitOverview>(
     `/api/organizations/${orgId}/units/${unitId}/overview/`,
+  );
+  return data;
+}
+
+/** Page size for the searchable, infinite item picker. */
+export const ITEMS_PAGE_SIZE = 25;
+
+/** One page of an organization's catalog items, optionally filtered by a
+ *  server-side `search` (case-insensitive name/sku match). */
+export async function fetchItems(
+  orgId: string,
+  page: number,
+  search: string,
+): Promise<Paginated<Item>> {
+  const { data } = await apiClient.get<Paginated<Item>>(
+    `/api/organizations/${orgId}/items/`,
+    {
+      params: {
+        page,
+        page_size: ITEMS_PAGE_SIZE,
+        ...(search ? { search } : {}),
+      },
+    },
+  );
+  return data;
+}
+
+/** Create a catalog item (POSTs to `ItemListCreateView`). */
+export async function createItem(
+  orgId: string,
+  payload: CreateItemRequest,
+): Promise<Item> {
+  const { data } = await apiClient.post<Item>(
+    `/api/organizations/${orgId}/items/`,
+    payload,
+  );
+  return data;
+}
+
+/** An organization's units of measure (few per org — a single large page). */
+export async function fetchUnitsOfMeasure(
+  orgId: string,
+): Promise<Paginated<UnitOfMeasure>> {
+  const { data } = await apiClient.get<Paginated<UnitOfMeasure>>(
+    `/api/organizations/${orgId}/units-of-measure/`,
+    { params: { page_size: 100 } },
+  );
+  return data;
+}
+
+/** Create a unit of measure. */
+export async function createUnitOfMeasure(
+  orgId: string,
+  payload: CreateUnitOfMeasureRequest,
+): Promise<UnitOfMeasure> {
+  const { data } = await apiClient.post<UnitOfMeasure>(
+    `/api/organizations/${orgId}/units-of-measure/`,
+    payload,
+  );
+  return data;
+}
+
+/** Add stock to a unit. Applies atomically server-side (upserts the StockLot). */
+export async function createStockAdjustment(
+  orgId: string,
+  unitId: string,
+  payload: CreateStockAdjustmentRequest,
+): Promise<StockAdjustment> {
+  const { data } = await apiClient.post<StockAdjustment>(
+    `/api/organizations/${orgId}/units/${unitId}/adjustments/`,
+    payload,
   );
   return data;
 }
