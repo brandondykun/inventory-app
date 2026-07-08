@@ -109,7 +109,11 @@ export function useCreateUnitOfMeasureMutation(orgId: string | undefined) {
       const key = inventoryKeys.unitsOfMeasure(orgId ?? "");
       queryClient.setQueryData<Paginated<UnitOfMeasure>>(key, (prev) =>
         prev
-          ? { ...prev, count: prev.count + 1, results: [created, ...prev.results] }
+          ? {
+              ...prev,
+              count: prev.count + 1,
+              results: [created, ...prev.results],
+            }
           : prev,
       );
       queryClient.invalidateQueries({ queryKey: key });
@@ -118,9 +122,13 @@ export function useCreateUnitOfMeasureMutation(orgId: string | undefined) {
 }
 
 /**
- * Add stock to a unit. On success invalidate that unit's overview so the
- * location-detail screen shows the new/updated item and counts when the user
- * returns. Idle until both an org id and unit id are known.
+ * Add stock to a unit. On success invalidate every overview for the org (by
+ * prefix), not just this unit's: a unit's item counts also surface on its
+ * parent's detail (the sub-unit card's `direct_item_count`), and each ancestor's
+ * header shows subtree totals that roll all the way up. Invalidating the whole
+ * overview tree refetches the unit, its parent, and every ancestor so counts are
+ * fresh wherever the user navigates back to. Idle until an org id (and unit id)
+ * are known.
  */
 export function useCreateStockAdjustmentMutation(
   orgId: string | undefined,
@@ -132,7 +140,7 @@ export function useCreateStockAdjustmentMutation(
       createStockAdjustment(orgId as string, unitId as string, payload),
     onSuccess: () => {
       queryClient.invalidateQueries({
-        queryKey: inventoryKeys.overview(orgId ?? "", unitId ?? ""),
+        queryKey: [...inventoryKeys.all, "overview", orgId ?? ""],
       });
     },
   });
