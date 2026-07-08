@@ -76,19 +76,26 @@ export function ItemPicker({
     [],
   );
 
-  // Selecting an item — from the list or freshly created — closes the picker and
-  // reports it up. A created item is just a selection.
+  // Selecting an item from the list closes the picker and reports it up.
   const select = (item: Item) => {
     onChange(item);
     setSearch("");
     sheetRef.current?.dismiss();
   };
 
+  // A freshly created item is reported up, but the picker was already dismissed
+  // in `openCreate`. Dismissing it a second time here would leave the modal
+  // stuck in gorhom's "dismissing" status (its node is unmounted, so the close
+  // never completes), which then blocks it from ever reopening — so don't.
+  const handleCreated = (item: Item) => {
+    onChange(item);
+    setSearch("");
+  };
+
   // Present the create sheet on top (gorhom stacks it via stackBehavior="push",
   // so it opens immediately), then close the picker behind it. That leaves a
   // single modal open, so dismissing the create sheet returns straight to the
-  // form rather than back through the picker. A created item routes through
-  // `select` (the picker is already dismissed by then, so that call is a no-op).
+  // form rather than back through the picker.
   const openCreate = () => {
     createSheetRef.current?.present();
     sheetRef.current?.dismiss();
@@ -220,7 +227,11 @@ export function ItemPicker({
 
       {/* Opened on top when "Create new item" is tapped; the picker then closes
           behind it, so only this sheet is left to dismiss. */}
-      <CreateItemSheet ref={createSheetRef} orgId={orgId} onCreated={select} />
+      <CreateItemSheet
+        ref={createSheetRef}
+        orgId={orgId}
+        onCreated={handleCreated}
+      />
     </View>
   );
 }

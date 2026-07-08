@@ -39,18 +39,22 @@ export function UomPicker({
   const disabled = isPending || isError;
   const stateClass = error ? "border-error" : "border-border";
 
-  // Selecting a unit — from the list or freshly created — closes the picker and
-  // reports it up. A created unit is just a selection.
+  // Selecting a unit from the list closes the picker and reports it up.
   const select = (uomId: string) => {
     onChange(uomId);
     sheetRef.current?.dismiss();
   };
 
+  // A freshly created unit is reported up, but the picker was already dismissed
+  // in `openCreate`. Dismissing it a second time here would leave the modal
+  // stuck in gorhom's "dismissing" status (its node is unmounted, so the close
+  // never completes), which then blocks it from ever reopening — so don't.
+  const handleCreated = (uomId: string) => onChange(uomId);
+
   // Present the create sheet on top (gorhom stacks it via stackBehavior="push",
   // so it opens immediately), then close the picker behind it. That leaves a
   // single modal open, so dismissing the create sheet returns straight to the
-  // form rather than back through the picker. A created unit routes through
-  // `select` (the picker is already dismissed by then, so that call is a no-op).
+  // form rather than back through the picker.
   const openCreate = () => {
     createSheetRef.current?.present();
     sheetRef.current?.dismiss();
@@ -134,7 +138,7 @@ export function UomPicker({
       <CreateUomSheet
         ref={createSheetRef}
         orgId={orgId}
-        onCreated={(uom) => select(uom.id)}
+        onCreated={(uom) => handleCreated(uom.id)}
       />
     </View>
   );
