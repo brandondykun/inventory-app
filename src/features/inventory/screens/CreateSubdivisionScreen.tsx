@@ -36,6 +36,7 @@ export function CreateSubdivisionScreen() {
       >
         <UnitForm
           orgId={orgId}
+          level="sub"
           introCopy={intro}
           nameLabel="Subdivision name"
           namePlaceholder="e.g. Airway cabinet, Top shelf, Drawer 2"

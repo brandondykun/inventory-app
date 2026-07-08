@@ -14,7 +14,7 @@ import { getErrorMessage } from "@/lib/api-error";
 
 import { useCreateUnitTypeMutation } from "../mutations";
 import { createUnitTypeSchema, type CreateUnitTypeInput } from "../schemas";
-import type { UnitType } from "../types";
+import type { UnitLevel, UnitType } from "../types";
 
 /** Imperative handle — present the sheet from the parent. */
 export interface CreateUnitTypeSheetRef {
@@ -24,6 +24,8 @@ export interface CreateUnitTypeSheetRef {
 export interface CreateUnitTypeSheetProps {
   ref?: Ref<CreateUnitTypeSheetRef>;
   orgId: string | undefined;
+  /** Level the new type is created at — inherited from the flow's picker. */
+  level: UnitLevel;
   /**
    * Called with the created type after the sheet has fully closed — so the
    * parent can auto-select it and toast without the toast rendering behind the
@@ -40,6 +42,7 @@ export interface CreateUnitTypeSheetProps {
 export function CreateUnitTypeSheet({
   ref,
   orgId,
+  level,
   onCreated,
 }: CreateUnitTypeSheetProps) {
   const colors = useThemeColors();
@@ -68,6 +71,7 @@ export function CreateUnitTypeSheet({
       createMutation.mutate(
         {
           name: values.name.trim(),
+          level,
           // Omit an empty description rather than sending "".
           ...(description ? { description } : {}),
         },
@@ -104,7 +108,9 @@ export function CreateUnitTypeSheet({
           <View className="flex-1 gap-1">
             <Text variant="h3">Create unit type</Text>
             <Text variant="bodySmall" tone="muted">
-              Add a unit type specific to your organization.
+              {level === "top"
+                ? "This type will be available for top-level locations."
+                : "This type will be available for subdivisions."}
             </Text>
           </View>
           <Pressable

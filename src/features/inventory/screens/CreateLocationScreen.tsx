@@ -33,6 +33,7 @@ export function CreateLocationScreen() {
       >
         <UnitForm
           orgId={orgId}
+          level="top"
           introCopy="Locations are the rooms, vehicles, or sites where your items live."
           nameLabel="Location name"
           namePlaceholder="e.g. Garage, Van #2, Storage room"

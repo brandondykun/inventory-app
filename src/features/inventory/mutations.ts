@@ -49,8 +49,10 @@ export function useCreateUnitTypeMutation(orgId: string | undefined) {
     mutationFn: (payload: CreateUnitTypeRequest) =>
       createUnitType(orgId as string, payload),
     onSuccess: (created) => {
-      const key = inventoryKeys.unitTypes(orgId ?? "");
-      queryClient.setQueryData<Paginated<UnitType>>(key, (prev) =>
+      // Insert into the created type's level-specific list so the picker that
+      // spawned this create shows and auto-selects it without a refetch.
+      const levelKey = inventoryKeys.unitTypes(orgId ?? "", created.level);
+      queryClient.setQueryData<Paginated<UnitType>>(levelKey, (prev) =>
         prev
           ? {
               ...prev,
@@ -59,7 +61,11 @@ export function useCreateUnitTypeMutation(orgId: string | undefined) {
             }
           : prev,
       );
-      queryClient.invalidateQueries({ queryKey: key });
+      // Prefix match reconciles every variant: the "top" and "sub" lists and
+      // the "all" list the Inventory screen holds.
+      queryClient.invalidateQueries({
+        queryKey: [...inventoryKeys.all, "unit-types", orgId ?? ""],
+      });
     },
   });
 }

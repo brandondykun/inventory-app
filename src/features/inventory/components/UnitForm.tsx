@@ -17,6 +17,7 @@ import {
 import { UnitTypePicker } from "./UnitTypePicker";
 import { useUnitTypesQuery } from "../queries";
 import { createLocationSchema, type CreateLocationInput } from "../schemas";
+import type { UnitLevel } from "../types";
 
 export interface UnitFormValues {
   name: string;
@@ -26,6 +27,7 @@ export interface UnitFormValues {
 
 export interface UnitFormProps {
   orgId: string | undefined;
+  level: UnitLevel;
   introCopy: string;
   nameLabel: string;
   namePlaceholder: string;
@@ -39,6 +41,7 @@ export interface UnitFormProps {
  *  Powers both create-location and create-subdivision. */
 export function UnitForm({
   orgId,
+  level,
   introCopy,
   nameLabel,
   namePlaceholder,
@@ -49,7 +52,7 @@ export function UnitForm({
 }: UnitFormProps) {
   const colors = useThemeColors();
   const toast = useToast();
-  const unitTypesQuery = useUnitTypesQuery(orgId);
+  const unitTypesQuery = useUnitTypesQuery(orgId, level);
   const unitTypeSheetRef = useRef<CreateUnitTypeSheetRef>(null);
 
   const { control, handleSubmit, formState, setValue } =
@@ -182,6 +185,7 @@ export function UnitForm({
       <CreateUnitTypeSheet
         ref={unitTypeSheetRef}
         orgId={orgId}
+        level={level}
         onCreated={handleUnitTypeCreated}
       />
     </>

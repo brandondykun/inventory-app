@@ -50,6 +50,7 @@ export interface CreateInventoryUnitRequest {
 export interface CreateUnitTypeRequest {
   name: string;
   description?: string;
+  level: UnitLevel; // required by the API; set from the flow's context
 }
 
 /** A unit-type reference expanded to id + name (overview payloads). */
