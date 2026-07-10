@@ -6,6 +6,7 @@
 
 /** Which status a card badge represents. */
 export type LocationBadgeKind =
+  | "below-min"
   | "below-par"
   | "expiring"
   | "at-par"
@@ -26,6 +27,9 @@ export interface LocationBadge {
  *  degrades gracefully before the backend serves them). */
 export interface LocationStatusInput {
   hasParTemplate?: boolean;
+  /** Distinct items with on-hand below their restock minimum (urgent tier). */
+  belowMinCount?: number;
+  /** Distinct items at/above min but below the par target (softer tier). */
   belowParCount?: number;
   expiringSoonCount?: number;
   itemCount?: number;
@@ -38,9 +42,10 @@ export interface LocationStatusInput {
  * populated the summary fields — so the card renders without a footer. The
  * "setup" states accumulate: an empty location shows "No items", and a
  * template-less one shows "No par template" (a location missing both shows both).
- * Par-health is only assessed for a stocked, templated location, where below-par
- * and expiring show together (below-par first), falling back to a single "At par"
- * badge when nothing is wrong.
+ * Par-health is only assessed for a stocked, templated location. Its badges are
+ * severity tiers that show together in order — below-min (on-hand under the
+ * restock minimum), then below-par (under the par target but at/above min), then
+ * expiring — falling back to a single "At par" badge when nothing is wrong.
  */
 export function getLocationStatusBadges(
   input: LocationStatusInput,
@@ -59,9 +64,17 @@ export function getLocationStatusBadges(
 
   // Par health is meaningful only once a location is both stocked and templated.
   if (input.hasParTemplate && !isEmpty) {
+    const belowMin = input.belowMinCount ?? 0;
     const belowPar = input.belowParCount ?? 0;
     const expiring = input.expiringSoonCount ?? 0;
 
+    if (belowMin > 0) {
+      badges.push({
+        kind: "below-min",
+        label: `${belowMin} below min`,
+        tone: "danger",
+      });
+    }
     if (belowPar > 0) {
       badges.push({
         kind: "below-par",
@@ -76,7 +89,7 @@ export function getLocationStatusBadges(
         tone: "danger",
       });
     }
-    if (belowPar === 0 && expiring === 0) {
+    if (belowMin === 0 && belowPar === 0 && expiring === 0) {
       badges.push({ kind: "at-par", label: "At par", tone: "success" });
     }
   }

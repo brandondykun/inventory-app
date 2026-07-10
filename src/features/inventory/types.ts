@@ -33,7 +33,8 @@ export interface InventoryUnit {
   // Optional: the units list serializes them only once the backend deploys the
   // change, so the card degrades gracefully (no counts/badges) without them.
   item_count?: number; // total items in the subtree (== overview subtree_item_count)
-  below_par_count?: number; // distinct items below par (active low-quantity alerts)
+  below_min_count?: number; // distinct items with on-hand < min (urgent tier)
+  below_par_count?: number; // distinct items with min <= on-hand < par (softer tier)
   expiring_soon_count?: number; // distinct items with a lot expiring soon
   has_par_template?: boolean; // whether the top-level unit owns a par template
 }

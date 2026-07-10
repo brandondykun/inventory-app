@@ -20,6 +20,27 @@ describe("getLocationStatusBadges", () => {
     ).toEqual([{ kind: "below-par", label: "2 below par", tone: "warning" }]);
   });
 
+  it("shows a danger badge counting items below min", () => {
+    expect(
+      getLocationStatusBadges({ hasParTemplate: true, belowMinCount: 3 }),
+    ).toEqual([{ kind: "below-min", label: "3 below min", tone: "danger" }]);
+  });
+
+  it("orders below-min, then below-par, then expiring", () => {
+    expect(
+      getLocationStatusBadges({
+        hasParTemplate: true,
+        belowMinCount: 1,
+        belowParCount: 2,
+        expiringSoonCount: 1,
+      }),
+    ).toEqual([
+      { kind: "below-min", label: "1 below min", tone: "danger" },
+      { kind: "below-par", label: "2 below par", tone: "warning" },
+      { kind: "expiring", label: "1 expiring", tone: "danger" },
+    ]);
+  });
+
   it("shows a danger badge counting items expiring soon", () => {
     expect(
       getLocationStatusBadges({ hasParTemplate: true, expiringSoonCount: 1 }),

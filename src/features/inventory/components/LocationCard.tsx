@@ -4,6 +4,7 @@ import { Pressable, View } from "react-native";
 
 import {
   AtParIcon,
+  BelowMinIcon,
   BelowParIcon,
   ExpiringIcon,
   LocationIcon,
@@ -29,6 +30,7 @@ export interface LocationCardProps {
   /** Subtree roll-up summary; all optional (absent until the backend serves
    *  them, in which case no count or status footer renders). */
   itemCount?: number;
+  belowMinCount?: number;
   belowParCount?: number;
   expiringSoonCount?: number;
   hasParTemplate?: boolean;
@@ -36,6 +38,7 @@ export interface LocationCardProps {
 
 /** The registry icon for each badge kind. */
 const badgeIcons: Record<LocationBadgeKind, AppIcon> = {
+  "below-min": BelowMinIcon,
   "below-par": BelowParIcon,
   expiring: ExpiringIcon,
   "at-par": AtParIcon,
@@ -54,6 +57,7 @@ export function LocationCard({
   name,
   unitTypeName,
   itemCount,
+  belowMinCount,
   belowParCount,
   expiringSoonCount,
   hasParTemplate,
@@ -62,6 +66,7 @@ export function LocationCard({
   const subtitle = getLocationSubtitle(unitTypeName, itemCount);
   const badges = getLocationStatusBadges({
     hasParTemplate,
+    belowMinCount,
     belowParCount,
     expiringSoonCount,
     itemCount,

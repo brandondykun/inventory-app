@@ -28,6 +28,7 @@ import {
   Tag,
   TagPlus,
   TagX,
+  TrendingDown,
   TriangleAlert,
 } from "lucide-react-native";
 
@@ -64,7 +65,8 @@ export const RemoveSubunitIcon: AppIcon = FolderMinus;
 export const LocationIcon: AppIcon = MapPin;
 
 // Inventory status — par/expiration health surfaced on location cards
-export const BelowParIcon: AppIcon = TriangleAlert;
+export const BelowMinIcon: AppIcon = TriangleAlert; // urgent: under restock min
+export const BelowParIcon: AppIcon = TrendingDown; // softer: under par target
 export const ExpiringIcon: AppIcon = Clock;
 export const AtParIcon: AppIcon = CircleCheck;
 export const NoItemsIcon: AppIcon = TagX;
