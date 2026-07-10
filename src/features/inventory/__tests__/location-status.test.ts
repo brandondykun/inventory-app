@@ -1,0 +1,83 @@
+import {
+  getLocationStatusBadges,
+  getLocationSubtitle,
+} from "../location-status";
+
+describe("getLocationStatusBadges", () => {
+  it("returns no badges when the summary fields are absent (pre-deploy)", () => {
+    expect(getLocationStatusBadges({})).toEqual([]);
+  });
+
+  it("shows a muted 'No par template' badge when the location has no template", () => {
+    expect(getLocationStatusBadges({ hasParTemplate: false })).toEqual([
+      { kind: "no-template", label: "No par template", tone: "muted" },
+    ]);
+  });
+
+  it("shows a warning badge counting items below par", () => {
+    expect(
+      getLocationStatusBadges({ hasParTemplate: true, belowParCount: 2 }),
+    ).toEqual([{ kind: "below-par", label: "2 below par", tone: "warning" }]);
+  });
+
+  it("shows a danger badge counting items expiring soon", () => {
+    expect(
+      getLocationStatusBadges({ hasParTemplate: true, expiringSoonCount: 1 }),
+    ).toEqual([{ kind: "expiring", label: "1 expiring", tone: "danger" }]);
+  });
+
+  it("shows below-par and expiring together, below-par first", () => {
+    expect(
+      getLocationStatusBadges({
+        hasParTemplate: true,
+        belowParCount: 2,
+        expiringSoonCount: 1,
+      }),
+    ).toEqual([
+      { kind: "below-par", label: "2 below par", tone: "warning" },
+      { kind: "expiring", label: "1 expiring", tone: "danger" },
+    ]);
+  });
+
+  it("shows a success 'At par' badge when a template exists and nothing is wrong", () => {
+    expect(
+      getLocationStatusBadges({
+        hasParTemplate: true,
+        belowParCount: 0,
+        expiringSoonCount: 0,
+      }),
+    ).toEqual([{ kind: "at-par", label: "At par", tone: "success" }]);
+  });
+
+  it("treats missing counts on a templated location as zero (at par)", () => {
+    expect(getLocationStatusBadges({ hasParTemplate: true })).toEqual([
+      { kind: "at-par", label: "At par", tone: "success" },
+    ]);
+  });
+});
+
+describe("getLocationSubtitle", () => {
+  it("joins the unit type and item count", () => {
+    expect(getLocationSubtitle("ALS Ambulance", 48)).toBe(
+      "ALS Ambulance · 48 items",
+    );
+  });
+
+  it("uses the singular 'item' for a count of one", () => {
+    expect(getLocationSubtitle("Supply room", 1)).toBe("Supply room · 1 item");
+  });
+
+  it("shows the type alone when the count is absent (pre-deploy)", () => {
+    expect(getLocationSubtitle("ALS Ambulance", undefined)).toBe(
+      "ALS Ambulance",
+    );
+  });
+
+  it("falls back to 'Location' when the type is unknown", () => {
+    expect(getLocationSubtitle(undefined, undefined)).toBe("Location");
+  });
+
+  it("still shows a count when the type is unknown", () => {
+    expect(getLocationSubtitle(undefined, 3)).toBe("Location · 3 items");
+  });
+});
