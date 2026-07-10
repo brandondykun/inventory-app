@@ -23,7 +23,6 @@ import {
   Folder,
   FolderMinus,
   FolderPlus,
-  Inbox,
   MapPin,
   NotebookText,
   Tag,
@@ -68,4 +67,4 @@ export const LocationIcon: AppIcon = MapPin;
 export const BelowParIcon: AppIcon = TriangleAlert;
 export const ExpiringIcon: AppIcon = Clock;
 export const AtParIcon: AppIcon = CircleCheck;
-export const NoItemsIcon: AppIcon = Inbox;
+export const NoItemsIcon: AppIcon = TagX;

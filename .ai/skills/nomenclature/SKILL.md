@@ -58,7 +58,7 @@ import { ItemIcon } from "@/components/icons";
 | Below par (low quantity) | `BelowParIcon` | `TriangleAlert` |
 | Expiring soon | `ExpiringIcon` | `Clock` |
 | At par (healthy) | `AtParIcon` | `CircleCheck` |
-| No items (empty location) | `NoItemsIcon` | `Inbox` |
+| No items (empty location) | `NoItemsIcon` | `TagX` (shared with remove-item) |
 
 ## Rules
 
