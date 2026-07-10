@@ -61,10 +61,13 @@ describe("getLocationStatusBadges", () => {
     ).toEqual([{ kind: "no-items", label: "No items", tone: "muted" }]);
   });
 
-  it("prefers 'No items' over 'No par template' for an empty location", () => {
+  it("shows both 'No items' and 'No par template' for an empty, template-less location", () => {
     expect(
       getLocationStatusBadges({ hasParTemplate: false, itemCount: 0 }),
-    ).toEqual([{ kind: "no-items", label: "No items", tone: "muted" }]);
+    ).toEqual([
+      { kind: "no-items", label: "No items", tone: "muted" },
+      { kind: "no-template", label: "No par template", tone: "muted" },
+    ]);
   });
 
   it("does not treat an absent item count as empty (pre-deploy)", () => {
