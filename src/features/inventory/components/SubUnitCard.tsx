@@ -2,7 +2,7 @@ import { Link } from "expo-router";
 import { ChevronRight } from "lucide-react-native";
 import { Pressable, View } from "react-native";
 
-import { BelowMinIcon, SubunitIcon } from "@/components/icons";
+import { BelowMinIcon, BelowParIcon, SubunitIcon } from "@/components/icons";
 import { Text } from "@/components/ui/Text";
 import { useThemeColors } from "@/hooks/useThemeColors";
 
@@ -36,9 +36,17 @@ export function SubUnitCard({ data }: { data: SubUnitSummary }) {
             {meta.join(" · ")}
           </Text>
         </View>
+        {data.below_min_count > 0 ? (
+          <View className="flex-row items-center gap-1">
+            <BelowMinIcon size={14} color={colors.error} />
+            <Text variant="caption" tone="error" className="font-semibold">
+              {data.below_min_count}
+            </Text>
+          </View>
+        ) : null}
         {data.below_par_count > 0 ? (
           <View className="flex-row items-center gap-1">
-            <BelowMinIcon size={14} color={colors.warning} />
+            <BelowParIcon size={14} color={colors.warning} />
             <Text variant="caption" tone="warning" className="font-semibold">
               {data.below_par_count}
             </Text>

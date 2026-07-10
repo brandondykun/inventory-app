@@ -128,6 +128,7 @@ export function LocationDetailScreen() {
             name={overview.name}
             unitTypeName={overview.unit_type?.name ?? null}
             itemCount={overview.subtree_item_count}
+            belowMinCount={overview.subtree_below_min_count}
             belowParCount={overview.subtree_below_par_count}
           />
           <LocationDetailEmpty
@@ -205,6 +206,7 @@ export function LocationDetailScreen() {
                 name={overview.name}
                 unitTypeName={overview.unit_type?.name ?? null}
                 itemCount={overview.subtree_item_count}
+                belowMinCount={overview.subtree_below_min_count}
                 belowParCount={overview.subtree_below_par_count}
               />
               {/* First-class action bar — kept above the list so it stays

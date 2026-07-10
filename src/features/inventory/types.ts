@@ -91,18 +91,22 @@ export interface OverviewItem {
   min: string | null;
   unit_of_measure: UomRef | null;
   nearest_expiration: string | null; // ISO date
+  // Exclusive tiers from the subtree on-hand sum: below_min (on-hand < min,
+  // urgent) OR below_par (min <= on-hand < par). Both false = at/above par.
+  below_min: boolean;
   below_par: boolean;
   children: OverviewItem[];
 }
 
 /** A direct child unit summarized for a link card. Counts are direct-only; the
- *  below-par count spans the child's whole subtree. */
+ *  below-min/below-par tier counts span the child's whole subtree. */
 export interface SubUnitSummary {
   id: string;
   name: string;
   unit_type: UnitTypeRef | null;
   direct_item_count: number;
   direct_subunit_count: number;
+  below_min_count: number;
   below_par_count: number;
 }
 
@@ -115,6 +119,7 @@ export interface UnitOverview {
   unit_type: UnitTypeRef | null;
   parent: string | null;
   subtree_item_count: number;
+  subtree_below_min_count: number;
   subtree_below_par_count: number;
   children: SubUnitSummary[];
   items: OverviewItem[];

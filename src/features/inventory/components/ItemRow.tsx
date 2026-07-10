@@ -1,7 +1,6 @@
-import { TriangleAlert } from "lucide-react-native";
 import { View } from "react-native";
 
-import { ItemIcon } from "@/components/icons";
+import { BelowMinIcon, BelowParIcon, ItemIcon } from "@/components/icons";
 import { Text } from "@/components/ui/Text";
 import { useThemeColors } from "@/hooks/useThemeColors";
 
@@ -37,9 +36,16 @@ export function ItemRow({
         <Text variant="body" className="font-semibold">
           {data.name}
         </Text>
-        {data.below_par ? (
+        {data.below_min ? (
           <View className="flex-row items-center gap-1">
-            <TriangleAlert size={12} color={colors.warning} />
+            <BelowMinIcon size={12} color={colors.error} />
+            <Text variant="caption" tone="error" className="font-semibold">
+              Below min
+            </Text>
+          </View>
+        ) : data.below_par ? (
+          <View className="flex-row items-center gap-1">
+            <BelowParIcon size={12} color={colors.warning} />
             <Text variant="caption" tone="warning" className="font-semibold">
               Below par
             </Text>
