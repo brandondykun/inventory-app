@@ -83,3 +83,37 @@ export const createUomSchema = z.object({
 });
 
 export type CreateUomInput = z.infer<typeof createUomSchema>;
+
+/**
+ * Add-a-par-line form. `par` (target quantity) is required and must be zero or
+ * greater; `min` (restock threshold) is optional — blank means "no threshold" —
+ * and, when set, must be zero or greater and not exceed `par` (mirroring the
+ * API's `min ≤ par` rule). Quantities are decimal strings.
+ */
+const nonNegative = (v: string) => Number.isFinite(Number(v)) && Number(v) >= 0;
+
+export const parLineSchema = z
+  .object({
+    item: z.string().min(1, "Select an item"),
+    unitOfMeasure: z.string().min(1, "Select a unit"),
+    par: z
+      .string()
+      .trim()
+      .min(1, "Enter a target quantity")
+      .refine(nonNegative, "Must be zero or greater"),
+    min: z
+      .string()
+      .trim()
+      .refine((v) => v === "" || nonNegative(v), "Must be zero or greater"),
+  })
+  .superRefine((val, ctx) => {
+    if (val.min !== "" && Number(val.min) > Number(val.par)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["min"],
+        message: "Cannot exceed the target quantity",
+      });
+    }
+  });
+
+export type ParLineInput = z.infer<typeof parLineSchema>;

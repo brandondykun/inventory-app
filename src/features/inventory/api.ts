@@ -1,19 +1,25 @@
+import { isAxiosError } from "axios";
+
 import { apiClient } from "@/api/client";
 import type { Paginated } from "@/features/organizations/types";
 
 import type {
   CreateInventoryUnitRequest,
   CreateItemRequest,
+  CreateParLineRequest,
   CreateStockAdjustmentRequest,
   CreateUnitOfMeasureRequest,
   CreateUnitTypeRequest,
   InventoryUnit,
   Item,
+  ParTemplateDetail,
+  ParTemplateLine,
   StockAdjustment,
   UnitLevel,
   UnitOfMeasure,
   UnitOverview,
   UnitType,
+  UpdateParLineRequest,
 } from "./types";
 
 /** Units are paged; the list screen loads more as you scroll. */
@@ -171,4 +177,68 @@ export async function createStockAdjustment(
     payload,
   );
   return data;
+}
+
+/**
+ * The par template owned by a unit, with its lines (each expanded with the
+ * item + unit-of-measure). Returns `null` when the unit has no template — the
+ * nested endpoint answers 404 in that case, which is a normal "empty" state
+ * here rather than an error, so it's mapped to null instead of thrown.
+ */
+export async function fetchUnitParTemplate(
+  orgId: string,
+  unitId: string,
+): Promise<ParTemplateDetail | null> {
+  try {
+    const { data } = await apiClient.get<ParTemplateDetail>(
+      `/api/organizations/${orgId}/units/${unitId}/par-template/`,
+    );
+    return data;
+  } catch (error) {
+    if (isAxiosError(error) && error.response?.status === 404) return null;
+    throw error;
+  }
+}
+
+/**
+ * Add a par line for a unit. The endpoint is unit-scoped: it derives the line's
+ * `scope_unit` from the URL, resolves the unit's top-level root, and auto-creates
+ * that root's par template if it doesn't exist yet — so this works uniformly for
+ * top-level units and sub-units (the caller never manages the template directly).
+ */
+export async function createParLineForUnit(
+  orgId: string,
+  unitId: string,
+  payload: CreateParLineRequest,
+): Promise<ParTemplateLine> {
+  const { data } = await apiClient.post<ParTemplateLine>(
+    `/api/organizations/${orgId}/units/${unitId}/par-lines/`,
+    payload,
+  );
+  return data;
+}
+
+/** Update a line's quantities (PATCH — only the changed fields are sent). */
+export async function updateParLine(
+  orgId: string,
+  templateId: string,
+  lineId: string,
+  payload: UpdateParLineRequest,
+): Promise<ParTemplateLine> {
+  const { data } = await apiClient.patch<ParTemplateLine>(
+    `/api/organizations/${orgId}/par-templates/${templateId}/lines/${lineId}/`,
+    payload,
+  );
+  return data;
+}
+
+/** Remove a line from a template. */
+export async function deleteParLine(
+  orgId: string,
+  templateId: string,
+  lineId: string,
+): Promise<void> {
+  await apiClient.delete(
+    `/api/organizations/${orgId}/par-templates/${templateId}/lines/${lineId}/`,
+  );
 }

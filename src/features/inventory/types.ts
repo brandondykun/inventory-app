@@ -170,3 +170,78 @@ export interface CreateStockAdjustmentRequest {
   unit_of_measure: string;
   expiration_date?: string; // ISO date; omitted unless the item tracks expiration
 }
+
+/**
+ * A catalog item expanded onto a par-template line (`item_detail`). Only the
+ * fields the manager renders — the line still references the item by UUID via
+ * `item` for writes.
+ */
+export interface ParLineItemRef {
+  id: string;
+  name: string;
+  sku: string;
+}
+
+/**
+ * One line of a par template: an item with its target (`par_quantity`) and
+ * restock-threshold (`min_quantity`) quantities, scoped to a unit within the
+ * template's subtree. Writable FKs (`item`, `unit_of_measure`, `scope_unit`) are
+ * UUIDs; the API also expands `item`/`unit_of_measure` into `*_detail` objects
+ * (read-only) so the list can show names without a second lookup. Quantities are
+ * DRF decimal strings; `min_quantity` is null when no threshold is set.
+ */
+export interface ParTemplateLine {
+  id: string; // line UUID — used to PATCH/DELETE this line
+  item: string; // Item UUID
+  item_detail: ParLineItemRef;
+  par_quantity: string; // decimal string
+  min_quantity: string | null; // decimal string, or null
+  unit_of_measure: string; // UnitOfMeasure UUID
+  unit_of_measure_detail: UomRef;
+  scope_unit: string; // InventoryUnit UUID this line is scoped to
+  created_at: string;
+  updated_at: string;
+}
+
+/**
+ * A par template — the ideal stocked list for one top-level unit. One per unit
+ * (the API enforces a single template per top-level unit). `unit` is a UUID.
+ */
+export interface ParTemplate {
+  id: string; // UUID
+  unit: string; // InventoryUnit UUID
+  name: string;
+  description: string;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+/**
+ * A par template plus its line items, as returned by the unit-scoped nested
+ * endpoint. Note the `lines` may include lines scoped to sibling/child units of
+ * the root; a screen filters to the lines whose `scope_unit` is the unit it
+ * represents.
+ */
+export interface ParTemplateDetail extends ParTemplate {
+  lines: ParTemplateLine[];
+}
+
+/**
+ * Payload for adding a line via the unit-scoped endpoint. `scope_unit` is NOT
+ * included — the endpoint derives it from the unit in the URL and auto-creates
+ * the top-level root's template if needed. `min_quantity` is null when no
+ * restock threshold is set.
+ */
+export interface CreateParLineRequest {
+  item: string;
+  par_quantity: string; // decimal string
+  min_quantity?: string | null;
+  unit_of_measure: string;
+}
+
+/** Partial payload for editing a line's quantities (batched Save). */
+export interface UpdateParLineRequest {
+  par_quantity?: string;
+  min_quantity?: string | null;
+}

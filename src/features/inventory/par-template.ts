@@ -1,0 +1,73 @@
+import type {
+  CreateParLineRequest,
+  ParTemplateLine,
+  UpdateParLineRequest,
+} from "./types";
+import type { ParLineInput } from "./schemas";
+
+/**
+ * Render a DRF decimal string (e.g. "10.00", "2.50") as a clean number for
+ * display and stepper editing — no trailing zeros. Null/empty becomes "0".
+ */
+export function formatQuantity(value: string | null | undefined): string {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return "0";
+  // `String(Number(...))` drops trailing zeros ("10.00" → "10", "2.50" → "2.5").
+  return String(n);
+}
+
+/** Step a quantity string by `delta` (±1 from the stepper), never below zero. */
+export function stepQuantity(value: string, delta: number): string {
+  const n = Number(value);
+  const base = Number.isFinite(n) ? n : 0;
+  return String(Math.max(0, base + delta));
+}
+
+/**
+ * Map the add-line form values to the API request. Quantities are trimmed; a
+ * blank min becomes `null` (no restock threshold). `scope_unit` is NOT sent —
+ * the unit-scoped endpoint derives it from the URL (and auto-creates the
+ * top-level root's template as needed).
+ */
+export function buildParLinePayload(
+  values: ParLineInput,
+): CreateParLineRequest {
+  const min = values.min.trim();
+  return {
+    item: values.item,
+    unit_of_measure: values.unitOfMeasure,
+    par_quantity: values.par.trim(),
+    min_quantity: min === "" ? null : min,
+  };
+}
+
+/** The per-line working copy the manager edits: par + min as display strings. */
+export type ParLineEdit = { par: string; min: string };
+
+/**
+ * Compare the edited working copy against the server lines and produce one PATCH
+ * payload per changed line (only the fields that actually changed). Comparison
+ * is numeric, so "10" vs "10.00" is not a change. Lines without a working edit
+ * are left untouched. This is what the batched header Save iterates over.
+ */
+export function diffParLines(
+  lines: Pick<ParTemplateLine, "id" | "par_quantity" | "min_quantity">[],
+  edits: Record<string, ParLineEdit>,
+): { lineId: string; payload: UpdateParLineRequest }[] {
+  const changes: { lineId: string; payload: UpdateParLineRequest }[] = [];
+  for (const line of lines) {
+    const edit = edits[line.id];
+    if (!edit) continue;
+    const payload: UpdateParLineRequest = {};
+    if (Number(edit.par) !== Number(line.par_quantity)) {
+      payload.par_quantity = edit.par;
+    }
+    if (Number(edit.min) !== Number(line.min_quantity ?? 0)) {
+      payload.min_quantity = edit.min;
+    }
+    if (Object.keys(payload).length > 0) {
+      changes.push({ lineId: line.id, payload });
+    }
+  }
+  return changes;
+}

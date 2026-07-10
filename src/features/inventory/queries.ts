@@ -4,6 +4,7 @@ import {
   fetchInventoryUnits,
   fetchItems,
   fetchUnitOverview,
+  fetchUnitParTemplate,
   fetchUnitTypes,
   fetchUnitsOfMeasure,
 } from "./api";
@@ -21,6 +22,8 @@ export const inventoryKeys = {
     [...inventoryKeys.all, "items", orgId, search] as const,
   unitsOfMeasure: (orgId: string) =>
     [...inventoryKeys.all, "units-of-measure", orgId] as const,
+  unitParTemplate: (orgId: string, unitId: string) =>
+    [...inventoryKeys.all, "par-template", orgId, unitId] as const,
 };
 
 /**
@@ -71,8 +74,7 @@ export function useUnitOverviewQuery(
 export function useItemsQuery(orgId: string | undefined, search: string) {
   return useInfiniteQuery({
     queryKey: inventoryKeys.items(orgId ?? "", search),
-    queryFn: ({ pageParam }) =>
-      fetchItems(orgId as string, pageParam, search),
+    queryFn: ({ pageParam }) => fetchItems(orgId as string, pageParam, search),
     initialPageParam: 1,
     getNextPageParam: (lastPage, _allPages, lastPageParam) =>
       lastPage.next ? lastPageParam + 1 : undefined,
@@ -86,5 +88,21 @@ export function useUnitsOfMeasureQuery(orgId: string | undefined) {
     queryKey: inventoryKeys.unitsOfMeasure(orgId ?? ""),
     queryFn: () => fetchUnitsOfMeasure(orgId as string),
     enabled: !!orgId,
+  });
+}
+
+/**
+ * One unit's par template (with lines). `data` is `null` when the unit has no
+ * template yet — the screen shows the empty state in that case. Idle until both
+ * an org id and a unit id are known.
+ */
+export function useUnitParTemplateQuery(
+  orgId: string | undefined,
+  unitId: string | undefined,
+) {
+  return useQuery({
+    queryKey: inventoryKeys.unitParTemplate(orgId ?? "", unitId ?? ""),
+    queryFn: () => fetchUnitParTemplate(orgId as string, unitId as string),
+    enabled: !!orgId && !!unitId,
   });
 }

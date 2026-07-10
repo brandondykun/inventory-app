@@ -1,7 +1,7 @@
 # Par Template Manager — design
 
 **Date:** 2026-07-09
-**Status:** Approved pending spec review
+**Status:** Approved; reworked to the root + scope model (see Revision below)
 **Repos touched:** `api` (Django/DRF) and `app` (Expo/React Native)
 
 ## Goal
@@ -9,42 +9,47 @@
 Turn `CreateParTemplateScreen` from a static empty-state placeholder into a par
 template **manager** for one inventory unit ("location"):
 
-- Fetch the unit's par template. If none exists, show the current empty state.
-- If it exists, list its items with the ability to **edit min/par**, **add
-  items**, and **remove items**.
+- Show the par items scoped to this unit. If it has none, show the empty state.
+- List its items with the ability to **edit min/par**, **add items**, and
+  **remove items**.
 - Match the provided "Par Levels" design (item name + MIN/PAR steppers). A single
   header **Save** commits all min/par edits at once.
+
+## Revision (2026-07-09): root + scope model
+
+Investigation of `apps/inventory` corrected the data model, which reshaped the
+design:
+
+- A `ParTemplate` is a `OneToOne` on a **top-level** unit (`related_name="par_template"`).
+  A sub-unit **never owns** a template. Attempting to create one on a sub-unit
+  returns 400 ("A par template can only be owned by a top-level unit").
+- Par lines for **any** unit (top-level or sub-unit) live on that unit's
+  **top-level root's** template, each line tagged with `scope_unit = <the unit>`.
+  This is exactly what the existing stock "setup shortcut" does
+  (`_upsert_par_line` in `views.py`): `root = unit.root`, `get_or_create` the
+  root's template, then create a line with `scope_unit = unit`.
+
+**Agreed rule:** every unit's par screen shows **only the lines whose
+`scope_unit` is that unit**, on the root's template. This makes the screen behave
+identically for top-level units and sub-units, and removes the explicit "create
+template" step — adding the first item auto-creates the root's template
+server-side.
 
 ## Scope decisions (agreed)
 
 - **Save model:** one header **Save**, batched. Steppers edit local state; Save
   PATCHes every changed line. Add/remove apply immediately (discrete actions).
-- **On-hand:** **omitted** for now (the "On hand N" line from the mockup). Can be
-  added later by joining the unit overview.
-- **Copy from another location:** **deferred** to a follow-up. The empty-state
-  button stays but is disabled/"coming soon". (A full copy-par preview/apply API
-  already exists for that future work.)
+- **On-hand:** **omitted** for now (the "On hand N" line from the mockup).
+- **Copy from another location:** **deferred**. The empty-state button stays but
+  shows a "coming soon" toast.
+- **Scope visibility:** each unit shows only its own scoped lines (above).
 
-## Why the API must change
-
-Two hard gaps in the current API, confirmed in `apps/inventory`:
-
-1. **The app cannot locate a unit's template.** `par_template` is not on the
-   `InventoryUnitSerializer` or the unit overview, and
-   `ParTemplateListCreateView` filters only by `is_active` (no `unit` filter).
-   `ParTemplate.unit` is a `OneToOneField(related_name="par_template")` — exactly
-   one template per top-level unit.
-2. **Lines carry only UUIDs.** `ParTemplateItemSerializer` returns `item` and
-   `unit_of_measure` as ids, with no name — so the list can't render item names.
-
-Both are fixed with small, additive (non-breaking) API changes.
-
-## API changes (`api/apps/inventory/`)
+## API changes (`api/apps/inventory/`) — the contract the app targets
 
 ### 1. Expand line output (names) — `serializers.py`
 
 Add read-only nested companions to `ParTemplateItemSerializer`, leaving the
-writable PK fields (`item`, `unit_of_measure`) untouched so POST/PATCH are
+writable PK fields (`item`, `unit_of_measure`) untouched so writes are
 unaffected:
 
 ```python
@@ -52,145 +57,111 @@ item_detail = ItemSerializer(source="item", read_only=True)
 unit_of_measure_detail = UnitOfMeasureSerializer(source="unit_of_measure", read_only=True)
 ```
 
-Add both to `Meta.fields` and `read_only_fields`. Purely additive to every
-response that uses this serializer (the lines endpoints and the nested
-`lines` on `ParTemplateDetailSerializer`).
+Add both to `Meta.fields` and `read_only_fields`. Additive to every response that
+uses this serializer (the nested `lines` on `ParTemplateDetailSerializer`).
 
-### 2. Nested read endpoint (locate template)
-
-New **read-only** endpoint returning the unit's template with expanded lines, or
-404 when the unit has none:
+### 2. Unit-scoped read endpoint (root-aware)
 
 ```
 GET /api/organizations/{org_id}/units/{unit_id}/par-template/
-  200 -> ParTemplateDetail (with lines[], each line expanded per change 1)
-  404 -> unit has no par template
+  200 -> ParTemplateDetail for the unit's TOP-LEVEL ROOT (lines expanded per #1)
+  404 -> the root has no par template yet
 ```
 
-- **View:** `UnitParTemplateView(_UnitScopedMixin, generics.RetrieveAPIView)`
-  with `serializer_class = ParTemplateDetailSerializer`. `get_object()` fetches
-  the org-scoped unit (`get_object_or_404`), then returns
-  `unit.par_template`, raising `Http404` on
-  `ParTemplate.DoesNotExist`. Use `select_related`/`prefetch_related` on the
-  lines' `item` and `unit_of_measure` to avoid N+1.
-- **URL** (`urls.py`): `organizations/<uuid:org_id>/units/<uuid:unit_id>/par-template/`,
-  name `unit-par-template`.
-- **Schema** (`schema.py`): add a `UNIT_PAR_TEMPLATE_SCHEMA` via
-  `extend_schema_view`, mirroring `UNIT_OVERVIEW_SCHEMA` (200 =
-  `ParTemplateDetail`, 404 documented), tagged `Inventory: Par Templates`.
+- Resolve `root = unit.root`; return `root.par_template` (or 404 if absent).
+- Lines: return the root template's lines. The app filters to
+  `scope_unit == unit_id` client-side, so the endpoint may return all lines or
+  pre-filter to the requested unit — either is fine (pre-filtering is a nice
+  efficiency; if so, still include `scope_unit` on each line).
+- `select_related`/`prefetch_related` the lines' `item` + `unit_of_measure`.
 
-### 3. Tests (`apps/inventory/tests`)
+### 3. Unit-scoped line create (auto-creates the root template)
 
-- Nested endpoint: 200 returns the template with its lines and `item_detail`;
-  404 when the unit has no template; 403/404 org-scoping behaves like siblings.
-- Expanded fields present on the existing lines list/detail responses.
-- Existing line create/update still accept `item`/`unit_of_measure` by id
-  (regression guard for the additive change).
+```
+POST /api/organizations/{org_id}/units/{unit_id}/par-lines/
+  body: { item, par_quantity, min_quantity?, unit_of_measure }   # no scope_unit
+  201 -> the created ParTemplateItem (expanded per #1)
+```
 
-The `app` uses hand-written types (no OpenAPI codegen), so no generation step —
-types are updated by hand (below).
+Mirror `_upsert_par_line`, decoupled from stock: `root = unit.root`;
+`get_or_create` the root's `ParTemplate`; create a `ParTemplateItem` with
+`scope_unit = unit` and the body fields. Reuse the existing `ParTemplateItem`
+validation (org membership, `min ≤ par`, unique `(template, item, scope_unit)`).
+`scope_unit` is derived from the URL, **not** the body.
+
+### 4. Update / delete lines (existing endpoints, unchanged)
+
+`PATCH`/`DELETE /api/organizations/{org_id}/par-templates/{template_id}/lines/{id}/`.
+The app has the root `template_id` from the read in #2 and the line id from the
+line, so these need no change.
+
+### Docs + tests (per the `api-documentation` skill)
+
+`@extend_schema` for #2 and #3 (summaries, 200/201/400/403/404, tag
+`Inventory: Par Templates`) plus schema tests. Endpoint tests: root resolution
+from a sub-unit, auto-create on first line, `scope_unit` correctness, expanded
+fields, `min ≤ par`, duplicate rejection.
+
+The standalone `POST /par-templates/` (top-level create) still exists but the app
+no longer uses it for this flow.
 
 ## App changes (`app/src/features/inventory/`)
 
 ### types.ts
 
-```ts
-// Minimal expanded refs (only what the UI needs from the nested objects)
-interface ParLineItemRef { id: string; name: string; sku: string; }
-// UomRef already exists (id, abbreviation, name)
-
-interface ParTemplateLine {
-  id: string;                       // line id — needed for PATCH/DELETE
-  item: string;                     // item UUID (write)
-  item_detail: ParLineItemRef;      // expanded (read)
-  par_quantity: string;             // DRF decimal string
-  min_quantity: string | null;
-  unit_of_measure: string;          // UoM UUID (write)
-  unit_of_measure_detail: UomRef;   // expanded (read)
-  scope_unit: string;               // unit UUID the line is scoped to
-  created_at: string;
-  updated_at: string;
-}
-interface ParTemplate { id; unit; name; description; is_active; created_at; updated_at }
-interface ParTemplateDetail extends ParTemplate { lines: ParTemplateLine[] }
-
-interface CreateParTemplateRequest { unit: string; name: string; description?: string; is_active?: boolean }
-interface CreateParLineRequest { item: string; par_quantity: string; min_quantity?: string | null; unit_of_measure: string; scope_unit: string }
-interface UpdateParLineRequest { par_quantity?: string; min_quantity?: string | null }
-```
+`ParTemplate`, `ParTemplateDetail` (root template + all its `lines`),
+`ParTemplateLine` (with `item_detail` / `unit_of_measure_detail` + `scope_unit`),
+and `CreateParLineRequest` = `{ item, par_quantity, min_quantity?, unit_of_measure }`
+(**no** `scope_unit` — derived server-side).
 
 ### api.ts
 
 - `fetchUnitParTemplate(orgId, unitId): Promise<ParTemplateDetail | null>` — GET
-  the nested endpoint; **catch 404 and return `null`** so "no template" is a
-  normal state, not a query error.
-- `createParTemplate(orgId, payload): Promise<ParTemplate>` — POST
-  `/par-templates/`.
-- `createParLine(orgId, templateId, payload): Promise<ParTemplateLine>` — POST
-  `/par-templates/{templateId}/lines/`.
-- `updateParLine(orgId, templateId, lineId, payload): Promise<ParTemplateLine>` —
-  PATCH `.../lines/{lineId}/`.
-- `deleteParLine(orgId, templateId, lineId): Promise<void>` — DELETE.
+  #2; **404 → `null`** so "no template" is a normal empty state.
+- `createParLineForUnit(orgId, unitId, payload)` — POST #3.
+- `updateParLine(orgId, templateId, lineId, payload)` / `deleteParLine(...)` — #4.
 
-### queries.ts
+### queries.ts / mutations.ts
 
-- Key: `unitParTemplate(orgId, unitId)`.
-- `useUnitParTemplateQuery(orgId, unitId)` — enabled once both ids known.
-
-### mutations.ts
-
-- `useCreateParTemplate(orgId, unitId)`, `useCreateParLine(orgId, unitId, templateId)`,
-  `useUpdateParLine(orgId, unitId, templateId)`, `useDeleteParLine(orgId, unitId, templateId)`.
-- Each invalidates `unitParTemplate(orgId, unitId)`; add/remove also invalidate
-  the org overview tree (below-par counts roll up), matching the existing
-  stock-adjustment mutation.
+- `useUnitParTemplateQuery(orgId, unitId)`.
+- `useCreateParLineMutation(orgId, unitId)`, `useUpdateParLineMutation(orgId, unitId, templateId)`,
+  `useDeleteParLineMutation(orgId, unitId, templateId)` — each invalidates
+  `unitParTemplate(orgId, unitId)` + the org overview tree.
 
 ### Components / screens
 
-- **`CreateParTemplateScreen.tsx`** (container) — `useUnitParTemplateQuery`.
-  `isPending` → spinner; `isError` → message + retry (like `LocationDetailScreen`);
-  `data === null` → `ParTemplateEmptyState`; `data` → `ParTemplateManager`.
-- **`ParTemplateEmptyState.tsx`** — the current empty UI, extracted.
-  "Add your first item" → `useCreateParTemplate` (name defaults to the unit name),
-  which flips the query to a populated template; then opens the add-item sheet.
-  "Copy from another location" → disabled / "coming soon".
-- **`ParTemplateManager.tsx`** — header **Save** (batched), a list of
-  `ParLineRow`, an "Add item" button, and the add sheet.
-- **`ParLineRow.tsx`** — `item_detail.name` + UoM abbreviation, MIN stepper, PAR
-  stepper, remove (trash) button (confirm before delete).
-- **`ui/QuantityStepper.tsx`** — `– value +` control, decimal-string aware, floor
-  0. New shared UI component (none exists).
-- **`AddParItemSheet.tsx`** — reuses `ItemPicker` (and `UomPicker` when the picked
-  item has no `default_unit_of_measure`) with par (required) / min (optional)
-  inputs; `scope_unit` = this unit id; calls `createParLine`.
+- **`CreateParTemplateScreen`** (container) — fetches the unit's (root) template,
+  computes `lines = data.lines.filter(scope_unit === unitId)`. Spinner / error+retry /
+  **empty state** (no data OR zero scoped lines) / **manager** (≥1 scoped line).
+- **`ParTemplateEmptyState`** — explainer; "Add your first item" → the add screen
+  (no create step; the POST auto-creates the root template). "Copy…" → toast.
+- **`ParTemplateManager`** — "Par Levels" list of the scoped lines, header **Save**
+  (batched via `diffParLines`), per-row remove, "Add item".
+- **`ParLineRow`** + **`QuantityStepper`** — MIN (amber) / PAR steppers.
+- **`AddParLineForm`** + **`AddParItemScreen`** (route `locations/add-par-item`,
+  params `{ id, name }`) — reuse `ItemPicker`/`UomPicker`; submit via
+  `createParLineForUnit`.
 
 ### Batched Save flow
 
-Manager holds a working copy `{ [lineId]: { min: string; par: string } }` seeded
-from the query data. A line is **dirty** when its working values differ from the
-server line. Header Save is disabled unless something is dirty and not currently
-saving. On press: `Promise.all` of `updateParLine` for each dirty line, then
-invalidate the template query (reseeds the working copy). Failures surface via
-`getErrorMessage`. Client mirrors server validation: `min ≤ par`, both `≥ 0`.
+Manager seeds a working copy `{ [lineId]: { min, par } }` from the scoped lines;
+dirty = differs from server. Header Save (disabled unless dirty) `Promise.all`s
+`updateParLine` per changed line, then invalidates. Working copy reseeds when the
+server lines change (adjust-state-during-render on a line-id+updated_at
+signature). Mirrors server validation (`min ≤ par`, both `≥ 0`).
 
 ## Edge cases
 
-- **Sub-units.** Only top-level units can own a template (server enforces).
-  Reached on a sub-unit, `createParTemplate` returns 400 ("only a top-level
-  unit") — surface that error via `getErrorMessage`. (Gating the entry point to
-  top-level units is a possible follow-up.)
-- **Decimals.** Quantities are DRF decimal strings; steppers parse to number,
-  step by 1, send back as string. Display whole numbers without trailing
-  decimals.
-- **Duplicate item.** Server rejects a duplicate `(template, item, scope_unit)`
-  with 400 — surfaced in the add sheet via `getErrorMessage`.
-- **Zero-line template.** Right after "Add your first item" the template exists
-  with `lines: []`. The manager must render this gracefully (empty list with the
-  "Add item" affordance prominent) rather than blank.
+- **Sub-units now work** — the whole point of the revision. No gating needed.
+- **Decimals.** DRF decimal strings; steppers parse→step by 1→stringify;
+  whole numbers display without trailing decimals (`formatQuantity`).
+- **Duplicate item in the same scope.** Server rejects `(template, item, scope_unit)`
+  with 400 — surfaced in the add form via `getErrorMessage`.
+- **Sibling scopes.** The read returns the root template's full line set; the
+  screen filters to its own `scope_unit`, so sibling units' lines never show.
 
 ## Out of scope (follow-ups)
 
 - Copy par template from another unit (preview/apply flow).
-- Showing on-hand per line.
+- On-hand per line.
 - Editing template name/description or `is_active` from this screen.
-- Per-sub-unit scoping UI (all new lines scope to the unit itself).

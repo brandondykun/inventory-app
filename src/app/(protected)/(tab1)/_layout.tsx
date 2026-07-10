@@ -50,7 +50,11 @@ export default function Tab1Layout() {
       />
       <Stack.Screen
         name="locations/create-par-template"
-        options={{ title: "Create par template" }}
+        options={{ title: "Par template" }}
+      />
+      <Stack.Screen
+        name="locations/add-par-item"
+        options={{ title: "Add par item" }}
       />
     </Stack>
   );

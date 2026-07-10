@@ -5,19 +5,24 @@ import type { Paginated } from "@/features/organizations/types";
 import {
   createInventoryUnit,
   createItem,
+  createParLineForUnit,
   createStockAdjustment,
   createUnitOfMeasure,
   createUnitType,
+  deleteParLine,
+  updateParLine,
 } from "./api";
 import { inventoryKeys } from "./queries";
 import type {
   CreateInventoryUnitRequest,
   CreateItemRequest,
+  CreateParLineRequest,
   CreateStockAdjustmentRequest,
   CreateUnitOfMeasureRequest,
   CreateUnitTypeRequest,
   UnitOfMeasure,
   UnitType,
+  UpdateParLineRequest,
 } from "./types";
 
 /**
@@ -143,5 +148,71 @@ export function useCreateStockAdjustmentMutation(
         queryKey: [...inventoryKeys.all, "overview", orgId ?? ""],
       });
     },
+  });
+}
+
+/**
+ * Add a par line for a unit (scoped to that unit; auto-creates the top-level
+ * root's template server-side as needed). Invalidates this unit's par-template
+ * and the org's overview tree — a new par line can change below-par roll-ups that
+ * surface on this unit and every ancestor.
+ */
+export function useCreateParLineMutation(
+  orgId: string | undefined,
+  unitId: string | undefined,
+) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: CreateParLineRequest) =>
+      createParLineForUnit(orgId as string, unitId as string, payload),
+    onSuccess: () => invalidateParTemplate(queryClient, orgId, unitId),
+  });
+}
+
+/** Update one line's quantities (used per changed line by the batched Save). */
+export function useUpdateParLineMutation(
+  orgId: string | undefined,
+  unitId: string | undefined,
+  templateId: string | undefined,
+) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      lineId,
+      payload,
+    }: {
+      lineId: string;
+      payload: UpdateParLineRequest;
+    }) => updateParLine(orgId as string, templateId as string, lineId, payload),
+    onSuccess: () => invalidateParTemplate(queryClient, orgId, unitId),
+  });
+}
+
+/** Remove a line from a template. */
+export function useDeleteParLineMutation(
+  orgId: string | undefined,
+  unitId: string | undefined,
+  templateId: string | undefined,
+) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (lineId: string) =>
+      deleteParLine(orgId as string, templateId as string, lineId),
+    onSuccess: () => invalidateParTemplate(queryClient, orgId, unitId),
+  });
+}
+
+/** Shared invalidation for par-line writes: the unit's template plus the org's
+ *  overview tree (below-par counts roll up through every ancestor). */
+function invalidateParTemplate(
+  queryClient: ReturnType<typeof useQueryClient>,
+  orgId: string | undefined,
+  unitId: string | undefined,
+) {
+  queryClient.invalidateQueries({
+    queryKey: inventoryKeys.unitParTemplate(orgId ?? "", unitId ?? ""),
+  });
+  queryClient.invalidateQueries({
+    queryKey: [...inventoryKeys.all, "overview", orgId ?? ""],
   });
 }
