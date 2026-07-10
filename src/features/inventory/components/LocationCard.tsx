@@ -7,6 +7,7 @@ import {
   BelowParIcon,
   ExpiringIcon,
   LocationIcon,
+  NoItemsIcon,
   ParTemplateIcon,
   type AppIcon,
 } from "@/components/icons";
@@ -39,6 +40,7 @@ const badgeIcons: Record<LocationBadgeKind, AppIcon> = {
   expiring: ExpiringIcon,
   "at-par": AtParIcon,
   "no-template": ParTemplateIcon,
+  "no-items": NoItemsIcon,
 };
 
 /**
@@ -62,6 +64,7 @@ export function LocationCard({
     hasParTemplate,
     belowParCount,
     expiringSoonCount,
+    itemCount,
   });
 
   return (

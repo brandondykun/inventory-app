@@ -54,6 +54,24 @@ describe("getLocationStatusBadges", () => {
       { kind: "at-par", label: "At par", tone: "success" },
     ]);
   });
+
+  it("shows a muted 'No items' badge when the location holds no items", () => {
+    expect(
+      getLocationStatusBadges({ hasParTemplate: true, itemCount: 0 }),
+    ).toEqual([{ kind: "no-items", label: "No items", tone: "muted" }]);
+  });
+
+  it("prefers 'No items' over 'No par template' for an empty location", () => {
+    expect(
+      getLocationStatusBadges({ hasParTemplate: false, itemCount: 0 }),
+    ).toEqual([{ kind: "no-items", label: "No items", tone: "muted" }]);
+  });
+
+  it("does not treat an absent item count as empty (pre-deploy)", () => {
+    expect(
+      getLocationStatusBadges({ hasParTemplate: false, itemCount: undefined }),
+    ).toEqual([{ kind: "no-template", label: "No par template", tone: "muted" }]);
+  });
 });
 
 describe("getLocationSubtitle", () => {

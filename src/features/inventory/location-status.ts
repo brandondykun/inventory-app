@@ -9,7 +9,8 @@ export type LocationBadgeKind =
   | "below-par"
   | "expiring"
   | "at-par"
-  | "no-template";
+  | "no-template"
+  | "no-items";
 
 /** Semantic color family for a badge — resolved to theme tokens by the card. */
 export type LocationBadgeTone = "warning" | "danger" | "success" | "muted";
@@ -27,21 +28,28 @@ export interface LocationStatusInput {
   hasParTemplate?: boolean;
   belowParCount?: number;
   expiringSoonCount?: number;
+  itemCount?: number;
 }
 
 /**
  * Derive the status badges shown at the bottom of a location card.
  *
  * Returns `[]` when `hasParTemplate` is undefined — i.e. the backend has not yet
- * populated the summary fields — so the card renders without a footer. When a
- * location has no template the single "No par template" badge wins; otherwise
- * below-par and expiring badges show together (below-par first), falling back to
- * a single "At par" badge when nothing is wrong.
+ * populated the summary fields — so the card renders without a footer. An empty
+ * location (no items) shows a single "No items" badge, which wins over the
+ * par-status badges since par health is moot without items. Otherwise a location
+ * with no template shows the single "No par template" badge; and a templated one
+ * shows below-par and expiring together (below-par first), falling back to a
+ * single "At par" badge when nothing is wrong.
  */
 export function getLocationStatusBadges(
   input: LocationStatusInput,
 ): LocationBadge[] {
   if (input.hasParTemplate === undefined) return [];
+
+  if (input.itemCount === 0) {
+    return [{ kind: "no-items", label: "No items", tone: "muted" }];
+  }
 
   if (!input.hasParTemplate) {
     return [{ kind: "no-template", label: "No par template", tone: "muted" }];
