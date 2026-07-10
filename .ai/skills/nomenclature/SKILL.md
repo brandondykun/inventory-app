@@ -55,6 +55,9 @@ import { ItemIcon } from "@/components/icons";
 | Add a subunit | `AddSubunitIcon` | `FolderPlus` |
 | Remove a subunit | `RemoveSubunitIcon` | `FolderMinus` |
 | Location (top-level unit) | `LocationIcon` | `MapPin` |
+| Below par (low quantity) | `BelowParIcon` | `TriangleAlert` |
+| Expiring soon | `ExpiringIcon` | `Clock` |
+| At par (healthy) | `AtParIcon` | `CircleCheck` |
 
 ## Rules
 

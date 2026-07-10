@@ -73,6 +73,10 @@ export function InventoryScreen() {
               unitTypeName={
                 item.unit_type ? unitTypeNames.get(item.unit_type) : undefined
               }
+              itemCount={item.item_count}
+              belowParCount={item.below_par_count}
+              expiringSoonCount={item.expiring_soon_count}
+              hasParTemplate={item.has_par_template}
             />
           )}
           ItemSeparatorComponent={LocationListSeparator}

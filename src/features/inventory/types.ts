@@ -29,6 +29,13 @@ export interface InventoryUnit {
   par_template: string | null; // ParTemplate UUID
   created_at: string; // ISO 8601
   updated_at: string; // ISO 8601
+  // Roll-up summary fields for the list card, spanning the unit's subtree.
+  // Optional: the units list serializes them only once the backend deploys the
+  // change, so the card degrades gracefully (no counts/badges) without them.
+  item_count?: number; // total items in the subtree (== overview subtree_item_count)
+  below_par_count?: number; // distinct items below par (active low-quantity alerts)
+  expiring_soon_count?: number; // distinct items with a lot expiring soon
+  has_par_template?: boolean; // whether the top-level unit owns a par template
 }
 
 /**

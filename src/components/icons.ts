@@ -17,7 +17,9 @@
 import { type ComponentType } from "react";
 
 import {
+  CircleCheck,
   ClipboardList,
+  Clock,
   Folder,
   FolderMinus,
   FolderPlus,
@@ -26,6 +28,7 @@ import {
   Tag,
   TagPlus,
   TagX,
+  TriangleAlert,
 } from "lucide-react-native";
 
 /**
@@ -59,3 +62,8 @@ export const RemoveSubunitIcon: AppIcon = FolderMinus;
 
 // Locations — top-level inventory units
 export const LocationIcon: AppIcon = MapPin;
+
+// Inventory status — par/expiration health surfaced on location cards
+export const BelowParIcon: AppIcon = TriangleAlert;
+export const ExpiringIcon: AppIcon = Clock;
+export const AtParIcon: AppIcon = CircleCheck;

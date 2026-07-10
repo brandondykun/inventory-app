@@ -41,9 +41,18 @@ module.exports = {
           muted: "var(--color-primary-muted)",
         },
         accent: "var(--color-accent)",
-        success: "var(--color-success)",
-        error: "var(--color-error)",
-        warning: "var(--color-warning)",
+        success: {
+          DEFAULT: "var(--color-success)",
+          soft: "var(--color-success-soft)",
+        },
+        error: {
+          DEFAULT: "var(--color-error)",
+          soft: "var(--color-error-soft)",
+        },
+        warning: {
+          DEFAULT: "var(--color-warning)",
+          soft: "var(--color-warning-soft)",
+        },
         info: "var(--color-info)",
       },
       borderRadius: {

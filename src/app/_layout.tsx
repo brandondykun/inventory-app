@@ -54,6 +54,9 @@ const makeThemeVars = (palette: ColorPalette) =>
     "--color-error": palette.error,
     "--color-warning": palette.warning,
     "--color-info": palette.info,
+    "--color-success-soft": palette.successSoft,
+    "--color-warning-soft": palette.warningSoft,
+    "--color-error-soft": palette.errorSoft,
   });
 
 const lightStyles = makeThemeVars(BrandTokens.light);

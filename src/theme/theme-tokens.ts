@@ -54,6 +54,11 @@ export interface ColorPalette {
   error: string;
   warning: string;
   info: string;
+  /** Subtle status-tinted fills for badges/pills (paired with the matching
+   *  status text color, e.g. `successSoft` behind `success`). */
+  successSoft: string;
+  warningSoft: string;
+  errorSoft: string;
   /** Off-state track for the `Switch` (on-state uses `primary`). */
   switchTrack: string;
 }
@@ -93,6 +98,9 @@ export const BrandTokens = {
     error: "#dc2626",
     warning: "#d97706",
     info: "#2563eb",
+    successSoft: "#dcfce7", // green 100
+    warningSoft: "#fef3c7", // amber 100
+    errorSoft: "#fee2e2", // red 100
     switchTrack: "#d1d5db",
   } satisfies ColorPalette,
 
@@ -116,6 +124,9 @@ export const BrandTokens = {
     error: "#f87171",
     warning: "#fbbf24",
     info: "#60a5fa",
+    successSoft: "#0b2a1a", // deep green tint over the near-black bg
+    warningSoft: "#332711", // deep amber tint
+    errorSoft: "#3a1e1e", // deep red tint
     switchTrack: "#4b5563",
   } satisfies ColorPalette,
 } as const;
