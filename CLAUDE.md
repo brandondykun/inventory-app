@@ -36,6 +36,10 @@ and Cursor (`.cursor/skills/` → `.ai/skills/`). The agent loads one by its
 - **commits** (`.ai/skills/commits/SKILL.md`) — the Conventional Commits type
   prefixes (`feat`, `fix`, `chore`, …) to use in every commit message, when each
   applies, and the subject/body format.
+- **nomenclature** (`.ai/skills/nomenclature/SKILL.md`) — the canonical terms
+  (Catalog, item, Par Template, subunit, location) and lucide icons (`Tag`/
+  `TagPlus`/`TagX`, `Folder`/`FolderPlus`/`FolderMinus`, `ClipboardList`) for
+  each domain concept, so labels and iconography stay consistent app-wide.
 
 _Add more by creating `.ai/skills/<name>/SKILL.md` with `name` and `description`
 frontmatter._

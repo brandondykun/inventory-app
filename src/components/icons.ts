@@ -1,0 +1,61 @@
+/**
+ * Semantic icon registry — the single place that maps a domain concept to a
+ * concrete `lucide-react-native` icon. Import these instead of lucide icons
+ * directly, so re-skinning what an "item" (or subunit, catalog, …) looks like
+ * is a one-line edit here rather than a find-and-replace across the app.
+ *
+ * These are direct component aliases: every lucide icon shares the same prop
+ * signature (`LucideIcon` — size, color, strokeWidth, …), so callers pass those
+ * props exactly as they would to the underlying icon:
+ *
+ *   import { ItemIcon } from "@/components/icons";
+ *   <ItemIcon size={20} color={colors.primary} />
+ *
+ * Canonical concept ↔ icon mapping is documented in the `nomenclature` skill
+ * (`.ai/skills/nomenclature`); keep the two in sync.
+ */
+import { type ComponentType } from "react";
+
+import {
+  ClipboardList,
+  Folder,
+  FolderMinus,
+  FolderPlus,
+  MapPin,
+  NotebookText,
+  Tag,
+  TagPlus,
+  TagX,
+} from "lucide-react-native";
+
+/**
+ * The icon contract every registry entry honors — deliberately the small prop
+ * surface our call sites actually use, NOT lucide's full SVG type. Lucide icons
+ * satisfy it, and so does any custom icon that accepts these props, so swapping
+ * a concept's icon (lucide → custom) stays a one-line change here with no
+ * call-site fallout. Add a prop only when a call site genuinely needs it.
+ */
+export type AppIcon = ComponentType<{
+  size?: number;
+  color?: string;
+  strokeWidth?: number;
+}>;
+
+// Items
+export const ItemIcon: AppIcon = Tag;
+export const AddItemIcon: AppIcon = TagPlus;
+export const RemoveItemIcon: AppIcon = TagX;
+
+// Catalog — the set of items an organization owns/defines
+export const CatalogIcon: AppIcon = NotebookText;
+
+// Par templates
+export const ParTemplateIcon: AppIcon = ClipboardList;
+
+// Subunits
+export const SubunitIcon: AppIcon = Folder;
+export const AddSubunitIcon: AppIcon = FolderPlus;
+export const RemoveSubunitIcon: AppIcon = FolderMinus;
+
+// Locations — top-level inventory units
+export const LocationIcon: AppIcon = MapPin;

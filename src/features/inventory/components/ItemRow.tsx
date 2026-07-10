@@ -1,6 +1,7 @@
 import { TriangleAlert } from "lucide-react-native";
 import { View } from "react-native";
 
+import { ItemIcon } from "@/components/icons";
 import { Text } from "@/components/ui/Text";
 import { useThemeColors } from "@/hooks/useThemeColors";
 
@@ -25,6 +26,13 @@ export function ItemRow({
     <View
       className={`flex-row items-center gap-3 bg-card px-4 py-3 ${nested ? "pl-10" : ""}`}
     >
+      {/* Top-level items carry a tag tile; nested sub-items stay indent-only so
+          they read as belonging to their kit (matches the reference design). */}
+      {nested ? null : (
+        <View className="h-10 w-10 items-center justify-center rounded-xl bg-primary-soft">
+          <ItemIcon size={20} color={colors.primary} />
+        </View>
+      )}
       <View className="flex-1 gap-0.5">
         <Text variant="body" className="font-semibold">
           {data.name}

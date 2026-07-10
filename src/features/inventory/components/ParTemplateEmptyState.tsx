@@ -1,15 +1,9 @@
 import { Stack, useRouter } from "expo-router";
-import {
-  Bell,
-  Copy,
-  ListChecks,
-  Plus,
-  SlidersHorizontal,
-  SquarePlus,
-} from "lucide-react-native";
+import { Bell, Copy, Plus, SlidersHorizontal } from "lucide-react-native";
 import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { AddItemIcon, ParTemplateIcon } from "@/components/icons";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
@@ -81,7 +75,7 @@ export function ParTemplateEmptyState({
 
         <View className="flex-grow items-center justify-center gap-6 py-8">
           <View className="h-24 w-24 items-center justify-center rounded-3xl bg-primary-soft">
-            <ListChecks size={40} color={colors.primary} />
+            <ParTemplateIcon size={40} color={colors.primary} />
           </View>
 
           <View className="w-full max-w-md gap-2">
@@ -98,7 +92,7 @@ export function ParTemplateEmptyState({
 
           <View className="w-full max-w-md gap-4 rounded-brand-card border border-border bg-card p-5">
             <FeatureRow
-              icon={<SquarePlus size={20} color={colors.primary} />}
+              icon={<AddItemIcon size={20} color={colors.primary} />}
               lead="Add the items"
               rest=" you want kept here."
             />

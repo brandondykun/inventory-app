@@ -1,9 +1,9 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { MapPin } from "lucide-react-native";
 import { useRef } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { Pressable, View } from "react-native";
 
+import { LocationIcon, SubunitIcon } from "@/components/icons";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { TextInput } from "@/components/ui/TextInput";
@@ -52,6 +52,9 @@ export function UnitForm({
 }: UnitFormProps) {
   const colors = useThemeColors();
   const toast = useToast();
+  // Name-field icon tracks the unit level: a location pin for top-level units,
+  // the subunit folder for subdivisions.
+  const NameIcon = level === "top" ? LocationIcon : SubunitIcon;
   const unitTypesQuery = useUnitTypesQuery(orgId, level);
   const unitTypeSheetRef = useRef<CreateUnitTypeSheetRef>(null);
 
@@ -130,7 +133,7 @@ export function UnitForm({
             render={({ field: { onChange, onBlur, value } }) => (
               <TextInput
                 label={nameLabel}
-                icon={<MapPin size={16} color={colors.textMuted} />}
+                icon={<NameIcon size={16} color={colors.textMuted} />}
                 value={value}
                 onChangeText={onChange}
                 onBlur={onBlur}

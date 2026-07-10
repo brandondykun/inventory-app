@@ -1,10 +1,15 @@
 import { FlashList } from "@shopify/flash-list";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { MoreVertical, Plus } from "lucide-react-native";
-import { useMemo, useRef, useState } from "react";
+import { MoreVertical } from "lucide-react-native";
+import { type ReactNode, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import {
+  AddItemIcon,
+  AddSubunitIcon,
+  ParTemplateIcon,
+} from "@/components/icons";
 import { type BottomSheetRef } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
@@ -202,14 +207,32 @@ export function LocationDetailScreen() {
                 itemCount={overview.subtree_item_count}
                 belowParCount={overview.subtree_below_par_count}
               />
-              {/* Kept above the list so it stays reachable no matter how long
-                  the item list grows. */}
-              <View className="mb-3">
-                <Button
-                  label="Add an item"
-                  variant="secondary"
-                  icon={<Plus size={18} color={colors.textMain} />}
-                  onPress={goAddItems}
+              {/* First-class action bar — kept above the list so it stays
+                  reachable no matter how long the item list grows. The primary
+                  "Add item" button flexes to fill; the two square icon buttons
+                  are the same height/radius so the three read as one bar. */}
+              <View className="mb-3 flex-row gap-3">
+                <View className="flex-1">
+                  <Button
+                    label="Add item"
+                    icon={
+                      <AddItemIcon
+                        size={18}
+                        color={colors.primaryForeground}
+                      />
+                    }
+                    onPress={goAddItems}
+                  />
+                </View>
+                <HeaderIconAction
+                  label="Add a sub-unit"
+                  icon={<AddSubunitIcon size={20} color={colors.textMain} />}
+                  onPress={goCreateSubdivision}
+                />
+                <HeaderIconAction
+                  label="Create a par template"
+                  icon={<ParTemplateIcon size={20} color={colors.textMain} />}
+                  onPress={goCreateParTemplate}
                 />
               </View>
             </View>
@@ -231,5 +254,31 @@ export function LocationDetailScreen() {
         onCreateParTemplate={goCreateParTemplate}
       />
     </View>
+  );
+}
+
+/**
+ * Square, icon-only companion button to the primary "Add item" action in the
+ * detail header. Matches Button's height (h-12) and radius so the action bar
+ * reads as one row.
+ */
+function HeaderIconAction({
+  label,
+  icon,
+  onPress,
+}: {
+  label: string;
+  icon: ReactNode;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      className="h-12 w-12 items-center justify-center rounded-brand-btn border border-border bg-surface active:opacity-80 hover:opacity-90"
+    >
+      {icon}
+    </Pressable>
   );
 }

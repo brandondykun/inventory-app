@@ -1,12 +1,12 @@
-import {
-  ChevronRight,
-  ClipboardCheck,
-  FolderPlus,
-  SquarePlus,
-} from "lucide-react-native";
+import { ChevronRight } from "lucide-react-native";
 import { type ComponentType, type Ref } from "react";
 import { Pressable, View } from "react-native";
 
+import {
+  AddItemIcon,
+  AddSubunitIcon,
+  ParTemplateIcon,
+} from "@/components/icons";
 import { BottomSheet, type BottomSheetRef } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
@@ -46,20 +46,20 @@ export function LocationActionsSheet({
 
       <View className="mt-2">
         <ActionRow
-          icon={SquarePlus}
+          icon={AddItemIcon}
           label="Add an item"
           description="Put a product and its quantity into this location."
           onPress={select(onAddItems)}
         />
         <ActionRow
-          icon={FolderPlus}
+          icon={AddSubunitIcon}
           label="Add a sub-unit"
           description="Subdivide this location, like a shelf or storage bin."
           onPress={select(onCreateSubdivision)}
           divider
         />
         <ActionRow
-          icon={ClipboardCheck}
+          icon={ParTemplateIcon}
           label="Create a par template"
           description="Set the ideal list of what should be stocked here."
           onPress={select(onCreateParTemplate)}

@@ -1,12 +1,12 @@
-import {
-  Archive,
-  FolderPlus,
-  ListChecks,
-  ListPlus,
-  Plus,
-} from "lucide-react-native";
+import { Plus } from "lucide-react-native";
 import { Pressable, View } from "react-native";
 
+import {
+  AddItemIcon,
+  AddSubunitIcon,
+  ItemIcon,
+  ParTemplateIcon,
+} from "@/components/icons";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { useThemeColors } from "@/hooks/useThemeColors";
@@ -32,7 +32,7 @@ export function LocationDetailEmpty({
       {/* Primary empty state: where items will appear. */}
       <View className="items-center gap-4 rounded-brand-card border border-dashed border-border px-6 py-10">
         <View className="h-20 w-20 items-center justify-center rounded-2xl bg-primary-soft">
-          <Archive size={32} color={colors.primary} />
+          <ItemIcon size={32} color={colors.primary} />
         </View>
         <View className="gap-1.5">
           <Text variant="h4" className="text-center">
@@ -47,7 +47,7 @@ export function LocationDetailEmpty({
           <Button
             label="Add an item"
             onPress={onAddItems}
-            icon={<Plus size={20} color={colors.primaryForeground} />}
+            icon={<AddItemIcon size={16} color={colors.primaryForeground} />}
           />
         </View>
       </View>
@@ -60,15 +60,15 @@ export function LocationDetailEmpty({
         className="flex-row items-center gap-3 rounded-brand-card border border-border bg-card px-4 py-4 active:opacity-70"
       >
         <View className="h-11 w-11 items-center justify-center rounded-xl bg-primary-soft">
-          <FolderPlus size={20} color={colors.primary} />
+          <AddSubunitIcon size={20} color={colors.primary} />
         </View>
         <View className="flex-1 gap-0.5">
           <Text variant="body" className="font-semibold">
             Add a sub-unit
           </Text>
           <Text variant="bodySmall" tone="muted">
-            Subdivide this location — like a closet in a room or a storage bin in
-            a vehicle.
+            Subdivide this location — like a closet in a room or a storage bin
+            in a vehicle.
           </Text>
         </View>
         <Plus size={20} color={colors.textMuted} />
@@ -82,21 +82,23 @@ export function LocationDetailEmpty({
         <View className="gap-4 rounded-brand-card border border-border bg-card p-4">
           <View className="flex-row items-center gap-3">
             <View className="h-11 w-11 items-center justify-center rounded-xl bg-primary-soft">
-              <ListChecks size={20} color={colors.primary} />
+              <ParTemplateIcon size={20} color={colors.primary} />
             </View>
             <Text variant="title" className="flex-1">
               Create a par template
             </Text>
           </View>
           <Text tone="muted">
-            A par template is the ideal list of everything that should be in this
-            location. Set target quantities once, and we&apos;ll flag anything
-            running low or missing during counts.
+            A par template is the ideal list of everything that should be in
+            this location. Set target quantities once, and we&apos;ll flag
+            anything running low or missing during counts.
           </Text>
           <Button
             label="Set up par template"
             onPress={onCreateParTemplate}
-            icon={<ListPlus size={20} color={colors.primaryForeground} />}
+            icon={
+              <ParTemplateIcon size={20} color={colors.primaryForeground} />
+            }
           />
         </View>
       </View>

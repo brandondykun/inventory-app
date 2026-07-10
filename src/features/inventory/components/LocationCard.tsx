@@ -1,7 +1,8 @@
 import { Link } from "expo-router";
-import { ChevronRight, MapPin } from "lucide-react-native";
+import { ChevronRight } from "lucide-react-native";
 import { Pressable, View } from "react-native";
 
+import { LocationIcon } from "@/components/icons";
 import { Text } from "@/components/ui/Text";
 import { useThemeColors } from "@/hooks/useThemeColors";
 
@@ -24,7 +25,7 @@ export function LocationCard({ id, name, unitTypeName }: LocationCardProps) {
     <Link href={{ pathname: "/locations/[id]", params: { id } }} asChild>
       <Pressable className="flex-row items-center gap-4 rounded-brand-card border border-border bg-card p-4 shadow-sm hover:border-primary active:opacity-80">
         <View className="h-12 w-12 items-center justify-center rounded-brand-input bg-surface-strong">
-          <MapPin size={22} color={colors.primary} />
+          <LocationIcon size={22} color={colors.primary} />
         </View>
         <View className="flex-1 gap-0.5">
           <Text variant="title" numberOfLines={1}>

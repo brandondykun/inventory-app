@@ -2,6 +2,7 @@ import { Link } from "expo-router";
 import { ChevronRight, TriangleAlert } from "lucide-react-native";
 import { Pressable, View } from "react-native";
 
+import { SubunitIcon } from "@/components/icons";
 import { Text } from "@/components/ui/Text";
 import { useThemeColors } from "@/hooks/useThemeColors";
 
@@ -24,6 +25,9 @@ export function SubUnitCard({ data }: { data: SubUnitSummary }) {
       asChild
     >
       <Pressable className="flex-row items-center gap-3 rounded-brand-card border border-border bg-card px-4 py-3 active:opacity-70">
+        <View className="h-10 w-10 items-center justify-center rounded-xl bg-primary-soft">
+          <SubunitIcon size={20} color={colors.primary} />
+        </View>
         <View className="flex-1 gap-0.5">
           <Text variant="body" className="font-semibold">
             {data.name}
