@@ -2,6 +2,7 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 
 import {
   fetchInventoryUnits,
+  fetchItemAdjustments,
   fetchItems,
   fetchUnitOverview,
   fetchUnitParTemplate,
@@ -24,6 +25,8 @@ export const inventoryKeys = {
     [...inventoryKeys.all, "units-of-measure", orgId] as const,
   unitParTemplate: (orgId: string, unitId: string) =>
     [...inventoryKeys.all, "par-template", orgId, unitId] as const,
+  itemAdjustments: (orgId: string, unitId: string, itemId: string) =>
+    [...inventoryKeys.all, "adjustments", orgId, unitId, itemId] as const,
 };
 
 /**
@@ -79,6 +82,28 @@ export function useItemsQuery(orgId: string | undefined, search: string) {
     getNextPageParam: (lastPage, _allPages, lastPageParam) =>
       lastPage.next ? lastPageParam + 1 : undefined,
     enabled: !!orgId,
+  });
+}
+
+/**
+ * A unit's stock-adjustment history for one item, newest first — the item
+ * details screen's Recent activity feed. Idle until org, unit, and item ids are
+ * all known.
+ */
+export function useItemAdjustmentsQuery(
+  orgId: string | undefined,
+  unitId: string | undefined,
+  itemId: string | undefined,
+) {
+  return useQuery({
+    queryKey: inventoryKeys.itemAdjustments(
+      orgId ?? "",
+      unitId ?? "",
+      itemId ?? "",
+    ),
+    queryFn: () =>
+      fetchItemAdjustments(orgId as string, unitId as string, itemId as string),
+    enabled: !!orgId && !!unitId && !!itemId,
   });
 }
 

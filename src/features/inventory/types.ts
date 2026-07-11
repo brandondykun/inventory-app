@@ -158,6 +158,10 @@ export interface StockAdjustment {
   lot_number: string;
   reason: string;
   created_by: string | null;
+  // Read-only author expansion. Optional: the API serializes it only once the
+  // backend deploys the change (see the item-details backend brief), so the
+  // activity feed degrades to no author name without it.
+  created_by_detail?: { id: string; name: string } | null;
   created_at: string;
   updated_at: string;
 }

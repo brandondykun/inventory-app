@@ -1,4 +1,4 @@
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import {
   BelowMinIcon,
@@ -16,13 +16,16 @@ import {
   itemSubtitle,
 } from "../screens/location-detail-rows";
 
-/** A leaf item row: name + subtitle on the left, on-hand/par + uom on the right. */
+/** A leaf item row: name + subtitle on the left, on-hand/par + uom on the right.
+ *  Tappable when `onPress` is given (opens the item details modal). */
 export function ItemRow({
   data,
   nested = false,
+  onPress,
 }: {
   data: OverviewItem;
   nested?: boolean;
+  onPress?: () => void;
 }) {
   const colors = useThemeColors();
   // Expiry gets its own segment so it renders alongside a below-min/below-par
@@ -37,10 +40,19 @@ export function ItemRow({
     data.par !== null
       ? `${formatQty(data.on_hand)}/${formatQty(data.par)}`
       : formatQty(data.on_hand);
+  const className = `flex-row items-center gap-3 bg-card px-4 py-3 ${nested ? "pl-10" : ""}`;
+  const Container = onPress ? Pressable : View;
+  const pressProps = onPress
+    ? {
+        onPress,
+        accessibilityRole: "button" as const,
+        accessibilityLabel: `${data.name} details`,
+        className: `${className} active:opacity-70`,
+      }
+    : { className };
+
   return (
-    <View
-      className={`flex-row items-center gap-3 bg-card px-4 py-3 ${nested ? "pl-10" : ""}`}
-    >
+    <Container {...pressProps}>
       {/* Top-level items carry a tag tile; nested sub-items stay indent-only so
           they read as belonging to their kit (matches the reference design). */}
       {nested ? null : (
@@ -99,6 +111,6 @@ export function ItemRow({
           </Text>
         ) : null}
       </View>
-    </View>
+    </Container>
   );
 }

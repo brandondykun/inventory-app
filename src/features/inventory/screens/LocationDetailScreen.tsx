@@ -76,6 +76,12 @@ export function LocationDetailScreen() {
       params: { id, name: overview?.name ?? "" },
     });
 
+  const goItem = (itemId: string) =>
+    router.push({
+      pathname: "/locations/items/[itemId]",
+      params: { itemId, unitId: id },
+    });
+
   const isEmpty =
     !!overview && overview.items.length === 0 && overview.children.length === 0;
 
@@ -183,7 +189,11 @@ export function LocationDetailScreen() {
 
             const content =
               row.kind === "subitem" ? (
-                <ItemRow data={row.data} nested />
+                <ItemRow
+                  data={row.data}
+                  nested
+                  onPress={() => goItem(row.data.id)}
+                />
               ) : row.data.children.length > 0 ? (
                 <KitRow
                   data={row.data}
@@ -191,7 +201,7 @@ export function LocationDetailScreen() {
                   onToggle={() => toggle(row.data.id)}
                 />
               ) : (
-                <ItemRow data={row.data} />
+                <ItemRow data={row.data} onPress={() => goItem(row.data.id)} />
               );
 
             return (

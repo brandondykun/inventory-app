@@ -56,6 +56,10 @@ export default function Tab1Layout() {
         name="locations/add-par-item"
         options={{ title: "Add par item" }}
       />
+      <Stack.Screen
+        name="locations/items/[itemId]"
+        options={{ title: "Item", presentation: "modal" }}
+      />
     </Stack>
   );
 }

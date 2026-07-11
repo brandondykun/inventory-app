@@ -166,6 +166,23 @@ export async function createUnitOfMeasure(
   return data;
 }
 
+/**
+ * A unit's stock-adjustment ledger for one item, newest first (the API orders by
+ * `-created_at`), for the item-details Recent activity feed. Paged; this fetches
+ * the first page — the feed shows the most recent entries.
+ */
+export async function fetchItemAdjustments(
+  orgId: string,
+  unitId: string,
+  itemId: string,
+): Promise<Paginated<StockAdjustment>> {
+  const { data } = await apiClient.get<Paginated<StockAdjustment>>(
+    `/api/organizations/${orgId}/units/${unitId}/adjustments/`,
+    { params: { item: itemId } },
+  );
+  return data;
+}
+
 /** Add stock to a unit. Applies atomically server-side (upserts the StockLot). */
 export async function createStockAdjustment(
   orgId: string,
