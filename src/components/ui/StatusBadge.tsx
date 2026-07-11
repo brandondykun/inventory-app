@@ -42,9 +42,9 @@ export function StatusBadge({ tone, icon: Icon, label }: StatusBadgeProps) {
 
   return (
     <View
-      className={`flex-row items-center gap-1.5 rounded-full px-2.5 py-1 ${style.container}`}
+      className={`flex-row items-center gap-1.5 rounded-lg px-2.5 py-1.5 ${style.container}`}
     >
-      <Icon size={13} color={colors[style.icon]} />
+      <Icon size={12} color={colors[style.icon]} />
       <Text variant="caption" tone={style.text} className="font-semibold">
         {label}
       </Text>
