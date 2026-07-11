@@ -305,14 +305,16 @@ function OnHandCard({
         </View>
       </View>
 
-      <StockAdjustSheet
-        ref={sheetRef}
-        mode={sheetMode}
-        orgId={orgId}
-        unitId={unitId}
-        item={item}
-        onCompleted={() => sheetRef.current?.dismiss()}
-      />
+      {tracksExpiration ? (
+        <StockAdjustSheet
+          ref={sheetRef}
+          mode={sheetMode}
+          orgId={orgId}
+          unitId={unitId}
+          item={item}
+          onCompleted={() => sheetRef.current?.dismiss()}
+        />
+      ) : null}
     </View>
   );
 }

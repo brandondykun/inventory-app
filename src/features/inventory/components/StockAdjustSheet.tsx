@@ -104,7 +104,17 @@ export function StockAdjustSheet({
   };
 
   return (
-    <BottomSheet ref={ref} scrollable>
+    <BottomSheet
+      ref={ref}
+      scrollable
+      onDismiss={() => {
+        setQuantity("1");
+        setIsNewLot(false);
+        setNewExpirationDate(null);
+        setSelectedLotId(mode === "use" ? (lots[0]?.id ?? null) : null);
+        adjust.reset();
+      }}
+    >
       <View className="gap-4">
         <Text variant="title">{title}</Text>
 
