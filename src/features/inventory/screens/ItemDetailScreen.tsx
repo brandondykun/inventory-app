@@ -1,33 +1,33 @@
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { Minus, Plus, X } from "lucide-react-native";
-import { type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AtParIcon, BelowMinIcon } from "@/components/icons";
+import { type BottomSheetRef } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
+import { useToast } from "@/components/ui/Toast";
 import { useActiveOrganization } from "@/features/organizations/hooks";
 import { useThemeColors } from "@/hooks/useThemeColors";
 import { getErrorMessage } from "@/lib/api-error";
 
+import { StockAdjustSheet } from "../components/StockAdjustSheet";
 import {
   describeAdjustment,
   findOverviewItem,
   getOnHandStatus,
   type OnHandTone,
 } from "../item-detail";
+import { useCreateStockAdjustmentMutation } from "../mutations";
 import { useItemAdjustmentsQuery, useUnitOverviewQuery } from "../queries";
 import { formatMonthYear, formatQty } from "./location-detail-rows";
-
-/** No-op stand-in for the stock actions — wired up in a later step. */
-const noop = () => {};
 
 /**
  * Item Details — one item's stock within one location, opened as a modal from an
  * item row. Core fields come from the location's cached overview (found in its
  * item tree); Recent activity is fetched from the unit's adjustment ledger.
- * Action buttons are rendered but inert for now.
  */
 export function ItemDetailScreen() {
   const { itemId, unitId } = useLocalSearchParams<{
@@ -104,7 +104,7 @@ export function ItemDetailScreen() {
             ) : null}
           </View>
 
-          <OnHandCard item={item} />
+          <OnHandCard item={item} orgId={orgId} unitId={unitId} />
 
           {/* Details */}
           <View className="mt-4 overflow-hidden rounded-brand-card border border-border bg-card">
@@ -182,16 +182,59 @@ function useToneColor(tone: OnHandTone): string {
 }
 
 /** On-hand hero card: current stock, par target, a fill bar, status line, and the
- *  (inert) stock action buttons. */
+ *  stock action buttons. Non-tracked items adjust in one tap; expiration-tracked
+ *  items open the lot-picker sheet. */
 function OnHandCard({
   item,
+  orgId,
+  unitId,
 }: {
   item: NonNullable<ReturnType<typeof findOverviewItem>>;
+  orgId: string | undefined;
+  unitId: string | undefined;
 }) {
   const colors = useThemeColors();
+  const toast = useToast();
   const status = getOnHandStatus(item);
   const toneColor = useToneColor(status.tone);
   const uom = item.unit_of_measure?.abbreviation ?? "";
+
+  const tracksExpiration = item.tracks_expiration;
+  const outOfStock = Number(item.on_hand) <= 0;
+
+  const sheetRef = useRef<BottomSheetRef>(null);
+  const [sheetMode, setSheetMode] = useState<"add" | "use">("add");
+
+  const adjust = useCreateStockAdjustmentMutation(orgId, unitId);
+  const pendingType = adjust.isPending
+    ? adjust.variables?.adjustment_type
+    : undefined;
+
+  const onAction = (mode: "add" | "use") => {
+    if (tracksExpiration) {
+      setSheetMode(mode);
+      sheetRef.current?.present();
+      return;
+    }
+    adjust.mutate(
+      {
+        item: item.id,
+        adjustment_type: mode === "use" ? "remove" : "add",
+        quantity: "1",
+        ...(item.unit_of_measure
+          ? { unit_of_measure: item.unit_of_measure.id }
+          : {}),
+      },
+      {
+        onError: (error) =>
+          toast.show({
+            variant: "error",
+            title: mode === "use" ? "Couldn't use stock" : "Couldn't add stock",
+            message: getErrorMessage(error),
+          }),
+      },
+    );
+  };
 
   return (
     <View className="mt-4 rounded-brand-card border border-border bg-card p-4">
@@ -240,29 +283,36 @@ function OnHandCard({
         </Text>
       </View>
 
-      {/* Stock actions — rendered but not wired up yet. */}
-      <View className="mt-4 gap-3">
-        <View className="flex-row gap-3">
-          <View className="flex-1">
-            <Button label="Use 1" variant="tonal" onPress={noop} />
-          </View>
-          <View className="flex-1">
-            <Button
-              label="Add 1"
-              icon={<Plus size={18} color={colors.primaryForeground} />}
-              onPress={noop}
-            />
-          </View>
+      {/* Stock actions */}
+      <View className="mt-4 flex-row gap-3">
+        <View className="flex-1">
+          <Button
+            label="Use 1"
+            variant="tonal"
+            loading={pendingType === "remove"}
+            disabled={outOfStock || adjust.isPending}
+            onPress={() => onAction("use")}
+          />
         </View>
-        <View className="flex-row gap-3">
-          <View className="flex-1">
-            <Button label="Use 2" variant="tonal" onPress={noop} />
-          </View>
-          <View className="flex-1">
-            <Button label="Restock +50" variant="tonal" onPress={noop} />
-          </View>
+        <View className="flex-1">
+          <Button
+            label="Add 1"
+            icon={<Plus size={18} color={colors.primaryForeground} />}
+            loading={pendingType === "add"}
+            disabled={adjust.isPending}
+            onPress={() => onAction("add")}
+          />
         </View>
       </View>
+
+      <StockAdjustSheet
+        ref={sheetRef}
+        mode={sheetMode}
+        orgId={orgId}
+        unitId={unitId}
+        item={item}
+        onCompleted={() => sheetRef.current?.dismiss()}
+      />
     </View>
   );
 }
