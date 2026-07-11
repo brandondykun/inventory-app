@@ -18,7 +18,7 @@ import {
   type OnHandTone,
 } from "../item-detail";
 import { useItemAdjustmentsQuery, useUnitOverviewQuery } from "../queries";
-import { formatQty } from "./location-detail-rows";
+import { formatMonthYear, formatQty } from "./location-detail-rows";
 
 /** No-op stand-in for the stock actions — wired up in a later step. */
 const noop = () => {};
@@ -116,7 +116,16 @@ export function ItemDetailScreen() {
                   : "—"
               }
             />
-            <DetailRow label="Location" value={overview?.name ?? "—"} last />
+            <DetailRow label="Location" value={overview?.name ?? "—"} />
+            <DetailRow
+              label="Last counted"
+              value={
+                item.last_counted_at
+                  ? formatMonthYear(item.last_counted_at)
+                  : "Never"
+              }
+              last
+            />
           </View>
 
           {/* Recent activity */}

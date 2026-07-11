@@ -91,6 +91,7 @@ export interface OverviewItem {
   min: string | null;
   unit_of_measure: UomRef | null;
   nearest_expiration: string | null; // ISO date
+  last_counted_at: string | null; // ISO date of the latest completed count here; null if never counted
   // Exclusive tiers from the subtree on-hand sum: below_min (on-hand < min,
   // urgent) OR below_par (min <= on-hand < par). Both false = at/above par.
   below_min: boolean;

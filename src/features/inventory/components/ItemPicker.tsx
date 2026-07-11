@@ -148,7 +148,7 @@ export function ItemPicker({
       >
         <View className="flex-1 px-6 pb-8 pt-2">
           <View className="mb-4 flex-row items-center justify-between gap-3">
-            <Text variant="h3">Select an item</Text>
+            <Text variant="h3">Item Catalog</Text>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Create new item"

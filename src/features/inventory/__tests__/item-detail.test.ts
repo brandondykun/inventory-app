@@ -16,6 +16,7 @@ function makeItem(over: Partial<OverviewItem> & { id: string }): OverviewItem {
     min: null,
     unit_of_measure: null,
     nearest_expiration: null,
+    last_counted_at: null,
     below_min: false,
     below_par: false,
     children: [],
