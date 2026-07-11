@@ -3,6 +3,7 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import {
   fetchInventoryUnits,
   fetchItemAdjustments,
+  fetchItemStockLots,
   fetchItems,
   fetchUnitOverview,
   fetchUnitParTemplate,
@@ -27,6 +28,8 @@ export const inventoryKeys = {
     [...inventoryKeys.all, "par-template", orgId, unitId] as const,
   itemAdjustments: (orgId: string, unitId: string, itemId: string) =>
     [...inventoryKeys.all, "adjustments", orgId, unitId, itemId] as const,
+  stockLots: (orgId: string, unitId: string, itemId: string) =>
+    [...inventoryKeys.all, "stock-lots", orgId, unitId, itemId] as const,
 };
 
 /**
@@ -104,6 +107,25 @@ export function useItemAdjustmentsQuery(
     queryFn: () =>
       fetchItemAdjustments(orgId as string, unitId as string, itemId as string),
     enabled: !!orgId && !!unitId && !!itemId,
+  });
+}
+
+/**
+ * An item's stock lots within a unit — the Item Details adjust sheet's lot list.
+ * `enabled` gates it to expiration-tracked items (non-tracked items adjust their
+ * single implicit lot directly, without the sheet). Idle until all ids are known.
+ */
+export function useItemStockLotsQuery(
+  orgId: string | undefined,
+  unitId: string | undefined,
+  itemId: string | undefined,
+  enabled: boolean,
+) {
+  return useQuery({
+    queryKey: inventoryKeys.stockLots(orgId ?? "", unitId ?? "", itemId ?? ""),
+    queryFn: () =>
+      fetchItemStockLots(orgId as string, unitId as string, itemId as string),
+    enabled: !!orgId && !!unitId && !!itemId && enabled,
   });
 }
 

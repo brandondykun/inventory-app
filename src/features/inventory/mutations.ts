@@ -144,8 +144,16 @@ export function useCreateStockAdjustmentMutation(
     mutationFn: (payload: CreateStockAdjustmentRequest) =>
       createStockAdjustment(orgId as string, unitId as string, payload),
     onSuccess: () => {
+      // On-hand roll-ups on this unit and every ancestor (overview tree).
       queryClient.invalidateQueries({
         queryKey: [...inventoryKeys.all, "overview", orgId ?? ""],
+      });
+      // The adjust sheet's lot list and the Item Details activity feed.
+      queryClient.invalidateQueries({
+        queryKey: [...inventoryKeys.all, "stock-lots", orgId ?? ""],
+      });
+      queryClient.invalidateQueries({
+        queryKey: [...inventoryKeys.all, "adjustments", orgId ?? ""],
       });
     },
   });

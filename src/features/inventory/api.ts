@@ -15,6 +15,7 @@ import type {
   ParTemplateDetail,
   ParTemplateLine,
   StockAdjustment,
+  StockLot,
   UnitLevel,
   UnitOfMeasure,
   UnitOverview,
@@ -192,6 +193,23 @@ export async function createStockAdjustment(
   const { data } = await apiClient.post<StockAdjustment>(
     `/api/organizations/${orgId}/units/${unitId}/adjustments/`,
     payload,
+  );
+  return data;
+}
+
+/**
+ * An item's stock lots within one unit (each a batch keyed by expiration date +
+ * lot number). Used by the Item Details adjust sheet to pick which lot to add to
+ * or use from. An item has few lots, so the first page is sufficient.
+ */
+export async function fetchItemStockLots(
+  orgId: string,
+  unitId: string,
+  itemId: string,
+): Promise<Paginated<StockLot>> {
+  const { data } = await apiClient.get<Paginated<StockLot>>(
+    `/api/organizations/${orgId}/units/${unitId}/stock-lots/`,
+    { params: { item: itemId } },
   );
   return data;
 }
