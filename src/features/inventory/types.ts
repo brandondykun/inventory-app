@@ -180,13 +180,36 @@ export interface CreateUnitOfMeasureRequest {
   abbreviation?: string;
 }
 
-/** Payload for adding stock. `adjustment_type` is always "add" from this screen. */
+/**
+ * A stock lot: a distinct batch of one item in one unit, keyed by
+ * `(expiration_date, lot_number)`. On-hand for an item is the sum across its
+ * lots. Quantities are DRF decimal strings; FKs are UUIDs.
+ */
+export interface StockLot {
+  id: string;
+  item: string; // Item UUID
+  quantity: string; // DRF decimal string
+  unit_of_measure: string; // UnitOfMeasure UUID
+  expiration_date: string | null; // ISO date
+  lot_number: string;
+  created_at: string;
+  updated_at: string;
+}
+
+/**
+ * Payload for a stock adjustment. `add` increases on-hand, `remove` decreases it.
+ * `unit_of_measure` is optional — the server falls back to the item's
+ * `default_unit_of_measure`. `expiration_date`/`lot_number` target a specific lot
+ * (required to add to an expiration-tracked item, and to identify the lot a
+ * remove draws from).
+ */
 export interface CreateStockAdjustmentRequest {
   item: string;
-  adjustment_type: "add";
+  adjustment_type: "add" | "remove";
   quantity: string; // decimal string
-  unit_of_measure: string;
-  expiration_date?: string; // ISO date; omitted unless the item tracks expiration
+  unit_of_measure?: string; // omit to use the item's default unit of measure
+  expiration_date?: string; // ISO date
+  lot_number?: string;
 }
 
 /**
