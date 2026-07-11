@@ -4,11 +4,12 @@ import {
   BottomSheetModal,
   type BottomSheetBackdropProps,
 } from "@gorhom/bottom-sheet";
-import { ChevronDown, Package, Plus, Search } from "lucide-react-native";
+import { ChevronDown, Plus, Search } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { ExpiringIcon, ItemIcon } from "@/components/icons";
 import { SelectableOption } from "@/components/ui/SelectableOption";
 import { Text } from "@/components/ui/Text";
 import { TextInput } from "@/components/ui/TextInput";
@@ -185,15 +186,18 @@ export function ItemPicker({
             keyExtractor={(item) => item.id}
             keyboardShouldPersistTaps="handled"
             renderItem={({ item }) => (
-              <View className="pb-2">
+              <View className="pb-1.5">
                 <SelectableOption
+                  compact
                   selected={item.id === value}
                   onPress={() => select(item)}
                   title={item.name}
-                  description={
-                    item.tracks_expiration ? "Tracks expiration" : undefined
+                  icon={<ItemIcon size={16} color={colors.primary} />}
+                  accessory={
+                    item.tracks_expiration ? (
+                      <ExpiringIcon size={16} color={colors.textMuted} />
+                    ) : undefined
                   }
-                  icon={<Package size={20} color={colors.primary} />}
                 />
               </View>
             )}

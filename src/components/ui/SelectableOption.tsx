@@ -20,9 +20,21 @@ export interface SelectableOptionProps {
    * hide the tile entirely.
    */
   icon?: ReactNode;
+  /**
+   * Optional trailing glyph/badge shown just before the radio indicator. Style
+   * its own `size`/`color`. Use for a compact status hint (e.g. an expiration
+   * icon) instead of spending a second description line on it.
+   */
+  accessory?: ReactNode;
   disabled?: boolean;
   /** Defaults to the title; override when the title alone isn't descriptive. */
   accessibilityLabel?: string;
+  /**
+   * Tighter padding and a smaller icon tile / radio, so more rows fit on screen.
+   * Use for long pick-from lists (e.g. the item catalog) rather than short,
+   * card-like choice sets.
+   */
+  compact?: boolean;
 }
 
 /**
@@ -39,8 +51,10 @@ export function SelectableOption({
   title,
   description,
   icon,
+  accessory,
   disabled = false,
   accessibilityLabel,
+  compact = false,
 }: SelectableOptionProps) {
   const colors = useThemeColors();
 
@@ -51,12 +65,18 @@ export function SelectableOption({
       accessibilityLabel={accessibilityLabel ?? title}
       disabled={disabled}
       onPress={onPress}
-      className={`w-full flex-row items-center gap-3 rounded-brand-card border p-4 ${
+      className={`w-full flex-row items-center rounded-brand-card border ${
+        compact ? "gap-2.5 px-3 py-2" : "gap-3 p-4"
+      } ${
         selected ? HIGHLIGHT_SURFACE : "border-border-strong bg-card-muted"
       } ${disabled ? "opacity-50" : "active:opacity-90"}`}
     >
       {icon ? (
-        <View className="h-11 w-11 shrink-0 items-center justify-center rounded-brand-input bg-primary-muted">
+        <View
+          className={`shrink-0 items-center justify-center rounded-brand-input bg-primary-muted ${
+            compact ? "h-8 w-8" : "h-11 w-11"
+          }`}
+        >
           {icon}
         </View>
       ) : null}
@@ -72,9 +92,18 @@ export function SelectableOption({
         ) : null}
       </View>
 
+      {/* When the radio follows, pull the badge toward it (negative margin
+          cancels most of the row gap) so it hugs the radio rather than floating
+          mid-row. In `compact` there's no radio, so let it sit on the row's own
+          right padding. */}
+      {accessory ? (
+        <View className={`shrink-0 ${compact ? "" : "-mr-1"}`}>{accessory}</View>
+      ) : null}
+
       {/* Radio indicator: filled primary + check when selected, hollow ring when
-          not — mirrors the reference mockup. */}
-      {selected ? (
+          not — mirrors the reference mockup. Omitted in `compact`, where the
+          border + background change alone signals selection. */}
+      {compact ? null : selected ? (
         <View className="h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary">
           <Check size={14} color={colors.primaryForeground} strokeWidth={3} />
         </View>
