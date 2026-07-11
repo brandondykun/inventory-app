@@ -1,11 +1,20 @@
 import { View } from "react-native";
 
-import { BelowMinIcon, BelowParIcon, ItemIcon } from "@/components/icons";
+import {
+  BelowMinIcon,
+  BelowParIcon,
+  ExpiringIcon,
+  ItemIcon,
+} from "@/components/icons";
 import { Text } from "@/components/ui/Text";
 import { useThemeColors } from "@/hooks/useThemeColors";
 
 import type { OverviewItem } from "../types";
-import { formatQty, itemSubtitle } from "../screens/location-detail-rows";
+import {
+  formatQty,
+  formatShortDate,
+  itemSubtitle,
+} from "../screens/location-detail-rows";
 
 /** A leaf item row: name + subtitle on the left, on-hand/par + uom on the right. */
 export function ItemRow({
@@ -16,7 +25,14 @@ export function ItemRow({
   nested?: boolean;
 }) {
   const colors = useThemeColors();
-  const subtitle = itemSubtitle(data);
+  // Expiry gets its own segment so it renders alongside a below-min/below-par
+  // status rather than being hidden by it. `subtitle` is the non-expiry
+  // fallback (sku/description) shown only when there's no status.
+  const expiry =
+    data.tracks_expiration && data.nearest_expiration
+      ? `Exp ${formatShortDate(data.nearest_expiration)}`
+      : null;
+  const subtitle = expiry ? null : itemSubtitle(data);
   const qty =
     data.par !== null
       ? `${formatQty(data.on_hand)}/${formatQty(data.par)}`
@@ -36,24 +52,41 @@ export function ItemRow({
         <Text variant="body" className="font-semibold">
           {data.name}
         </Text>
-        {data.below_min ? (
-          <View className="flex-row items-center gap-1">
-            <BelowMinIcon size={12} color={colors.error} />
-            <Text variant="caption" tone="error" className="font-semibold">
-              Below min
-            </Text>
+        {data.below_min || data.below_par || expiry || subtitle ? (
+          <View className="flex-row flex-wrap items-center gap-x-2 gap-y-0.5">
+            {expiry ? (
+              <View className="flex-row items-center gap-1">
+                <ExpiringIcon size={12} color={colors.textMuted} />
+                <Text variant="caption" tone="muted">
+                  {expiry}
+                </Text>
+              </View>
+            ) : null}
+            {data.below_min ? (
+              <View className="flex-row items-center gap-1">
+                <BelowMinIcon size={12} color={colors.error} />
+                <Text variant="caption" tone="error" className="font-semibold">
+                  min
+                </Text>
+              </View>
+            ) : data.below_par ? (
+              <View className="flex-row items-center gap-1">
+                <BelowParIcon size={12} color={colors.warning} />
+                <Text
+                  variant="caption"
+                  tone="warning"
+                  className="font-semibold"
+                >
+                  par
+                </Text>
+              </View>
+            ) : null}
+            {subtitle && !data.below_min && !data.below_par ? (
+              <Text variant="caption" tone="muted">
+                {subtitle}
+              </Text>
+            ) : null}
           </View>
-        ) : data.below_par ? (
-          <View className="flex-row items-center gap-1">
-            <BelowParIcon size={12} color={colors.warning} />
-            <Text variant="caption" tone="warning" className="font-semibold">
-              Below par
-            </Text>
-          </View>
-        ) : subtitle ? (
-          <Text variant="caption" tone="muted">
-            {subtitle}
-          </Text>
         ) : null}
       </View>
       <View className="items-end">

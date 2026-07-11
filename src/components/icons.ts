@@ -29,7 +29,6 @@ import {
   TagPlus,
   TagX,
   TrendingDown,
-  TriangleAlert,
 } from "lucide-react-native";
 
 /**
@@ -65,7 +64,9 @@ export const RemoveSubunitIcon: AppIcon = FolderMinus;
 export const LocationIcon: AppIcon = MapPin;
 
 // Inventory status — par/expiration health surfaced on location cards
-export const BelowMinIcon: AppIcon = TriangleAlert; // urgent: under restock min
+// Both tiers share the trending-down glyph; color carries the urgency (red vs.
+// amber), set by the call site via colors.error / colors.warning.
+export const BelowMinIcon: AppIcon = TrendingDown; // urgent: under restock min
 export const BelowParIcon: AppIcon = TrendingDown; // softer: under par target
 export const ExpiringIcon: AppIcon = Clock;
 export const AtParIcon: AppIcon = CircleCheck;

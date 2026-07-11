@@ -39,6 +39,17 @@ export function formatQty(value: string): string {
   return String(Number(value));
 }
 
+/** "2026-08-17" -> "8/17/26" — compact numeric date for tight rows. */
+export function formatShortDate(iso: string): string {
+  const d = new Date(iso);
+  return d.toLocaleDateString(undefined, {
+    month: "numeric",
+    day: "numeric",
+    year: "2-digit",
+    timeZone: "UTC",
+  });
+}
+
 /** "2026-07-01" -> "Jul 1, 2026". */
 export function formatMonthYear(iso: string): string {
   const d = new Date(iso);

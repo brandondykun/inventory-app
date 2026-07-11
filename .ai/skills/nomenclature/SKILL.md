@@ -55,8 +55,8 @@ import { ItemIcon } from "@/components/icons";
 | Add a subunit | `AddSubunitIcon` | `FolderPlus` |
 | Remove a subunit | `RemoveSubunitIcon` | `FolderMinus` |
 | Location (top-level unit) | `LocationIcon` | `MapPin` |
-| Below min (under restock minimum) | `BelowMinIcon` | `TriangleAlert` |
-| Below par (under par target) | `BelowParIcon` | `TrendingDown` |
+| Below min (under restock minimum) | `BelowMinIcon` | `TrendingDown` (red via `colors.error`) |
+| Below par (under par target) | `BelowParIcon` | `TrendingDown` (amber via `colors.warning`) |
 | Expiring soon | `ExpiringIcon` | `Clock` |
 | At par (healthy) | `AtParIcon` | `CircleCheck` |
 | No items (empty location) | `NoItemsIcon` | `TagX` (shared with remove-item) |
