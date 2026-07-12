@@ -1,7 +1,10 @@
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { ScrollView, View } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { ModalCloseButton } from "@/components/ui/ModalCloseButton";
 import { useToast } from "@/components/ui/Toast";
 import { useActiveOrganization } from "@/features/organizations/hooks";
 import { getErrorMessage } from "@/lib/api-error";
@@ -25,53 +28,62 @@ export function CreateSubdivisionScreen() {
     ? `A subdivision organizes where items live inside ${parentName}.`
     : "A subdivision organizes where items live inside this location.";
 
+  // Presented as a native full-screen modal (see the tab1 layout), so give it its
+  // own gesture root + sheet provider — otherwise UnitForm's unit-type picker
+  // sheets would render behind the modal — and a header close button, since a
+  // modal has no back button.
   return (
-    <View className="flex-1 bg-background">
-      <ScrollView
-        className="flex-1"
-        contentContainerClassName="flex-grow px-6 pb-8 pt-6"
-        contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
-        keyboardShouldPersistTaps="handled"
-        automaticallyAdjustKeyboardInsets
-      >
-        <UnitForm
-          orgId={orgId}
-          level="sub"
-          introCopy={intro}
-          nameLabel="Subdivision name"
-          namePlaceholder="e.g. Airway cabinet, Top shelf, Drawer 2"
-          submitLabel="Create subdivision"
-          submitting={createMutation.isPending}
-          errorMessage={
-            createMutation.isError
-              ? getErrorMessage(createMutation.error)
-              : null
-          }
-          onSubmit={(values) =>
-            createMutation.mutate(
-              {
-                name: values.name,
-                unit_type: values.unitType,
-                parent,
-                ...(values.description
-                  ? { description: values.description }
-                  : {}),
-              },
-              {
-                onSuccess: () => {
-                  toast.show({
-                    variant: "success",
-                    title: "Success",
-                    message: "Subdivision created",
-                  });
-                  if (router.canGoBack()) router.back();
-                  else router.replace("/");
-                },
-              },
-            )
-          }
-        />
-      </ScrollView>
-    </View>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <BottomSheetModalProvider>
+        <View className="flex-1 bg-background">
+          <Stack.Screen options={{ headerLeft: () => <ModalCloseButton /> }} />
+          <ScrollView
+            className="flex-1"
+            contentContainerClassName="flex-grow px-6 pb-8 pt-6"
+            contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
+            keyboardShouldPersistTaps="handled"
+            automaticallyAdjustKeyboardInsets
+          >
+            <UnitForm
+              orgId={orgId}
+              level="sub"
+              introCopy={intro}
+              nameLabel="Subdivision name"
+              namePlaceholder="e.g. Airway cabinet, Top shelf, Drawer 2"
+              submitLabel="Create subdivision"
+              submitting={createMutation.isPending}
+              errorMessage={
+                createMutation.isError
+                  ? getErrorMessage(createMutation.error)
+                  : null
+              }
+              onSubmit={(values) =>
+                createMutation.mutate(
+                  {
+                    name: values.name,
+                    unit_type: values.unitType,
+                    parent,
+                    ...(values.description
+                      ? { description: values.description }
+                      : {}),
+                  },
+                  {
+                    onSuccess: () => {
+                      toast.show({
+                        variant: "success",
+                        title: "Success",
+                        message: "Subdivision created",
+                      });
+                      if (router.canGoBack()) router.back();
+                      else router.replace("/");
+                    },
+                  },
+                )
+              }
+            />
+          </ScrollView>
+        </View>
+      </BottomSheetModalProvider>
+    </GestureHandlerRootView>
   );
 }

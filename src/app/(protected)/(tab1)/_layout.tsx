@@ -2,6 +2,7 @@ import { Link, Stack } from "expo-router";
 import { Plus } from "lucide-react-native";
 import { Pressable } from "react-native";
 
+import { ModalCloseButton } from "@/components/ui/ModalCloseButton";
 import { useThemeColors } from "@/hooks/useThemeColors";
 
 /**
@@ -42,7 +43,9 @@ export default function Tab1Layout() {
       />
       <Stack.Screen
         name="locations/create-subdivision"
-        options={{ title: "New subdivision" }}
+        // fullScreenModal — the form's unit-type picker sheets need to sit above
+        // the modal (see the screen's own provider). Close via the header X.
+        options={{ title: "New subdivision", presentation: "fullScreenModal" }}
       />
       <Stack.Screen
         name="locations/add-items"
@@ -53,11 +56,20 @@ export default function Tab1Layout() {
       />
       <Stack.Screen
         name="locations/create-par-template"
-        options={{ title: "Par template" }}
+        // fullScreenModal. The close button lives here (not in the screen) so it
+        // covers every render branch — loading / error / empty-state / manager —
+        // while those sub-screens keep setting their own headerRight ("Save").
+        options={{
+          title: "Par template",
+          presentation: "fullScreenModal",
+          headerLeft: () => <ModalCloseButton />,
+        }}
       />
       <Stack.Screen
         name="locations/add-par-item"
-        options={{ title: "Add par item" }}
+        // fullScreenModal — the form's item/unit picker sheets need to sit above
+        // the modal (see the screen's own provider). Close via the header X.
+        options={{ title: "Add par item", presentation: "fullScreenModal" }}
       />
       <Stack.Screen
         name="locations/items/[itemId]"
