@@ -271,7 +271,7 @@ export function LocationDetailScreen() {
         actions={[
           {
             icon: renderParTemplateIcon,
-            label: "Create a par template",
+            label: "Manage par template",
             onPress: goCreateParTemplate,
             color: colors.textMain,
             labelTextColor: colors.textMain,
