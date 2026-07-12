@@ -91,7 +91,11 @@ export function ExpirationDateField({
         // consistency with the item/unit pickers. The inline (calendar) display
         // is tap-based, so it doesn't fight the sheet's drag-to-dismiss gesture
         // the way the spinner wheel would, and it self-sizes.
-        <BottomSheet ref={sheetRef}>
+        // Presented on top of the StockAdjustSheet, so stack it with "push"
+        // rather than the default "switch" — switch minimizes (closes) the
+        // parent sheet, and since this modal's portal is nested inside the
+        // parent's content, that tears this one down too (both sheets vanish).
+        <BottomSheet ref={sheetRef} stackBehavior="push">
           <View className="gap-2">
             <View className="flex-row items-center justify-between">
               <Pressable
