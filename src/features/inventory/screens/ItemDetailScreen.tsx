@@ -1,7 +1,9 @@
+import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { Minus, Plus, X } from "lucide-react-native";
 import { useRef, useState, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AtParIcon, BelowMinIcon } from "@/components/icons";
@@ -45,119 +47,129 @@ export function ItemDetailScreen() {
   const overview = overviewQuery.data;
   const item = overview ? findOverviewItem(overview.items, itemId) : null;
 
+  // This screen is presented as a native modal (see the tab1 layout). A native
+  // modal is its own view controller above the app root, so the root-level
+  // BottomSheetModalProvider's portal — and its gesture root — don't reach into
+  // it: a sheet presented from here would render *behind* the modal. Give the
+  // modal its own gesture root + sheet provider so StockAdjustSheet surfaces on
+  // top of this screen instead.
   return (
-    <View className="flex-1 bg-background">
-      <Stack.Screen
-        options={{
-          title: overview?.name ?? "Item",
-          headerRight: () => (
-            <Pressable
-              onPress={() => router.back()}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel="Close"
-              className="active:opacity-60"
-            >
-              <X size={24} color={colors.textMain} />
-            </Pressable>
-          ),
-        }}
-      />
-
-      {overviewQuery.isPending ? (
-        <Centered>
-          <ActivityIndicator />
-        </Centered>
-      ) : overviewQuery.isError ? (
-        <Centered>
-          <Text tone="muted" className="text-center">
-            {getErrorMessage(overviewQuery.error)}
-          </Text>
-          <Button
-            label="Try again"
-            variant="secondary"
-            onPress={() => overviewQuery.refetch()}
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <BottomSheetModalProvider>
+        <View className="flex-1 bg-background">
+          <Stack.Screen
+            options={{
+              title: overview?.name ?? "Item",
+              headerRight: () => (
+                <Pressable
+                  onPress={() => router.back()}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel="Close"
+                  className="active:opacity-60"
+                >
+                  <X size={24} color={colors.textMain} />
+                </Pressable>
+              ),
+            }}
           />
-        </Centered>
-      ) : !item ? (
-        <Centered>
-          <Text tone="muted" className="text-center">
-            This item isn&apos;t in this location anymore.
-          </Text>
-        </Centered>
-      ) : (
-        <ScrollView
-          contentContainerStyle={{
-            paddingBottom: insets.bottom + 32,
-            paddingHorizontal: 16,
-            paddingTop: 8,
-          }}
-          showsVerticalScrollIndicator={false}
-        >
-          {/* Header */}
-          <View className="gap-1 pb-1">
-            <Text variant="h2">{item.name}</Text>
-            {item.description ? (
-              <Text variant="bodySmall" tone="muted">
-                {item.description}
-              </Text>
-            ) : null}
-          </View>
 
-          <OnHandCard item={item} orgId={orgId} unitId={unitId} />
-
-          {/* Details */}
-          <View className="mt-4 overflow-hidden rounded-brand-card border border-border bg-card">
-            <DetailRow
-              label="Par level (ideal)"
-              value={
-                item.par !== null
-                  ? `${formatQty(item.par)}${item.unit_of_measure ? ` ${item.unit_of_measure.abbreviation}` : ""}`
-                  : "—"
-              }
-            />
-            <DetailRow label="Location" value={overview?.name ?? "—"} />
-            <DetailRow
-              label="Last counted"
-              value={
-                item.last_counted_at
-                  ? formatMonthYear(item.last_counted_at)
-                  : "Never"
-              }
-              last
-            />
-          </View>
-
-          {/* Recent activity */}
-          <Text variant="title" className="mb-2 mt-6">
-            Recent activity
-          </Text>
-          {activityQuery.isPending ? (
-            <View className="items-center py-6">
+          {overviewQuery.isPending ? (
+            <Centered>
               <ActivityIndicator />
-            </View>
-          ) : activityQuery.isError ? (
-            <Text tone="muted">{getErrorMessage(activityQuery.error)}</Text>
-          ) : activityQuery.data.results.length === 0 ? (
-            <View className="rounded-brand-card border border-border bg-card px-4 py-6">
+            </Centered>
+          ) : overviewQuery.isError ? (
+            <Centered>
               <Text tone="muted" className="text-center">
-                No activity yet
+                {getErrorMessage(overviewQuery.error)}
               </Text>
-            </View>
+              <Button
+                label="Try again"
+                variant="secondary"
+                onPress={() => overviewQuery.refetch()}
+              />
+            </Centered>
+          ) : !item ? (
+            <Centered>
+              <Text tone="muted" className="text-center">
+                This item isn&apos;t in this location anymore.
+              </Text>
+            </Centered>
           ) : (
-            <View className="overflow-hidden rounded-brand-card border border-border bg-card">
-              {activityQuery.data.results.map((adj, i) => (
-                <ActivityRow
-                  key={adj.id}
-                  adj={adj}
-                  last={i === activityQuery.data.results.length - 1}
+            <ScrollView
+              contentContainerStyle={{
+                paddingBottom: insets.bottom + 32,
+                paddingHorizontal: 16,
+                paddingTop: 8,
+              }}
+              showsVerticalScrollIndicator={false}
+            >
+              {/* Header */}
+              <View className="gap-1 pb-1">
+                <Text variant="h2">{item.name}</Text>
+                {item.description ? (
+                  <Text variant="bodySmall" tone="muted">
+                    {item.description}
+                  </Text>
+                ) : null}
+              </View>
+
+              <OnHandCard item={item} orgId={orgId} unitId={unitId} />
+
+              {/* Details */}
+              <View className="mt-4 overflow-hidden rounded-brand-card border border-border bg-card">
+                <DetailRow
+                  label="Par level (ideal)"
+                  value={
+                    item.par !== null
+                      ? `${formatQty(item.par)}${item.unit_of_measure ? ` ${item.unit_of_measure.abbreviation}` : ""}`
+                      : "—"
+                  }
                 />
-              ))}
-            </View>
+                <DetailRow label="Location" value={overview?.name ?? "—"} />
+                <DetailRow
+                  label="Last counted"
+                  value={
+                    item.last_counted_at
+                      ? formatMonthYear(item.last_counted_at)
+                      : "Never"
+                  }
+                  last
+                />
+              </View>
+
+              {/* Recent activity */}
+              <Text variant="title" className="mb-2 mt-6">
+                Recent activity
+              </Text>
+              {activityQuery.isPending ? (
+                <View className="items-center py-6">
+                  <ActivityIndicator />
+                </View>
+              ) : activityQuery.isError ? (
+                <Text tone="muted">{getErrorMessage(activityQuery.error)}</Text>
+              ) : activityQuery.data.results.length === 0 ? (
+                <View className="rounded-brand-card border border-border bg-card px-4 py-6">
+                  <Text tone="muted" className="text-center">
+                    No activity yet
+                  </Text>
+                </View>
+              ) : (
+                <View className="overflow-hidden rounded-brand-card border border-border bg-card">
+                  {activityQuery.data.results.map((adj, i) => (
+                    <ActivityRow
+                      key={adj.id}
+                      adj={adj}
+                      last={i === activityQuery.data.results.length - 1}
+                    />
+                  ))}
+                </View>
+              )}
+            </ScrollView>
           )}
-        </ScrollView>
-      )}
-    </View>
+        </View>
+      </BottomSheetModalProvider>
+    </GestureHandlerRootView>
   );
 }
 
