@@ -2,8 +2,11 @@ import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { ScrollView, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import {
+  FLOATING_CLOSE_CLEARANCE,
+  FloatingCloseButton,
+} from "@/components/ui/FloatingCloseButton";
 import { ModalCloseButton } from "@/components/ui/ModalCloseButton";
 import { ModalToastOutlet, useToast } from "@/components/ui/Toast";
 import { useActiveOrganization } from "@/features/organizations/hooks";
@@ -14,7 +17,6 @@ import { useCreateInventoryUnitMutation } from "../mutations";
 
 /** Create a sub-unit nested under `parent`, then pop back to that unit's detail. */
 export function CreateSubdivisionScreen() {
-  const insets = useSafeAreaInsets();
   const router = useRouter();
   const toast = useToast();
   const { parent, parentName } = useLocalSearchParams<{
@@ -40,7 +42,7 @@ export function CreateSubdivisionScreen() {
           <ScrollView
             className="flex-1"
             contentContainerClassName="flex-grow px-6 pb-8 pt-6"
-            contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
+            contentContainerStyle={{ paddingBottom: FLOATING_CLOSE_CLEARANCE }}
             keyboardShouldPersistTaps="handled"
             automaticallyAdjustKeyboardInsets
           >
@@ -82,6 +84,9 @@ export function CreateSubdivisionScreen() {
               }
             />
           </ScrollView>
+
+          <FloatingCloseButton />
+
           <ModalToastOutlet />
         </View>
       </BottomSheetModalProvider>

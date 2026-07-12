@@ -1,12 +1,16 @@
 import { Stack, useRouter } from "expo-router";
 import { Plus } from "lucide-react-native";
 import { useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ScrollView, View } from "react-native";
 
 import { Button } from "@/components/ui/Button";
+import {
+  FLOATING_CLOSE_CLEARANCE,
+  FloatingCloseButton,
+} from "@/components/ui/FloatingCloseButton";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
+import { useModalDismiss } from "@/hooks/useModalDismiss";
 import { useThemeColors } from "@/hooks/useThemeColors";
 import { getErrorMessage } from "@/lib/api-error";
 
@@ -59,8 +63,8 @@ export function ParTemplateManager({
   lines,
 }: ParTemplateManagerProps) {
   const colors = useThemeColors();
-  const insets = useSafeAreaInsets();
   const router = useRouter();
+  const dismiss = useModalDismiss();
   const toast = useToast();
 
   const updateLine = useUpdateParLineMutation(orgId, unitId, templateId);
@@ -84,9 +88,18 @@ export function ParTemplateManager({
   }
 
   const changes = useMemo(() => diffParLines(lines, edits), [lines, edits]);
-  const canSave = changes.length > 0 && !saving;
+  const hasChanges = changes.length > 0;
 
-  const onSave = async () => {
+  // The floating pill is the single primary action for this screen: "Close" when
+  // there's nothing to save, "Save & close" when there are pending edits. In the
+  // dirty case it PATCHes every changed line at once, then dismisses on success;
+  // on failure it stays put (saving reset) so the error toast is actionable.
+  // This replaces the easy-to-miss header "Save" link the screen used to carry.
+  const onCloseOrSave = async () => {
+    if (!hasChanges) {
+      dismiss();
+      return;
+    }
     setSaving(true);
     try {
       await Promise.all(
@@ -94,18 +107,14 @@ export function ParTemplateManager({
           updateLine.mutateAsync({ lineId: c.lineId, payload: c.payload }),
         ),
       );
-      toast.show({
-        variant: "success",
-        message: "Saved!",
-        size: "micro",
-      });
+      toast.show({ variant: "success", message: "Saved!", size: "micro" });
+      dismiss();
     } catch (error) {
       toast.show({
         variant: "error",
         title: "Couldn't save",
         message: getErrorMessage(error),
       });
-    } finally {
       setSaving(false);
     }
   };
@@ -131,37 +140,12 @@ export function ParTemplateManager({
 
   return (
     <View className="flex-1 bg-background">
-      <Stack.Screen
-        options={{
-          title: "",
-          headerRight: () => (
-            <Pressable
-              onPress={onSave}
-              disabled={!canSave}
-              accessibilityRole="button"
-              accessibilityLabel="Save par levels"
-              hitSlop={8}
-              className={canSave ? "active:opacity-60" : ""}
-            >
-              {saving ? (
-                <ActivityIndicator size="small" color={colors.primary} />
-              ) : (
-                <Text
-                  tone={canSave ? "primary" : "muted"}
-                  className="text-base font-semibold"
-                >
-                  Save
-                </Text>
-              )}
-            </Pressable>
-          ),
-        }}
-      />
+      <Stack.Screen options={{ title: "" }} />
 
       <ScrollView
         className="flex-1"
         contentContainerClassName="px-6 pt-2 gap-4"
-        contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+        contentContainerStyle={{ paddingBottom: FLOATING_CLOSE_CLEARANCE }}
         showsVerticalScrollIndicator={false}
       >
         <View className="gap-1.5">
@@ -200,6 +184,12 @@ export function ParTemplateManager({
           onPress={goAddItem}
         />
       </ScrollView>
+
+      <FloatingCloseButton
+        label={hasChanges ? "Save & close" : "Close"}
+        loading={saving}
+        onPress={onCloseOrSave}
+      />
     </View>
   );
 }

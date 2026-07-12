@@ -1,7 +1,7 @@
-import { useRouter } from "expo-router";
 import { X } from "lucide-react-native";
 import { Pressable } from "react-native";
 
+import { useModalDismiss } from "@/hooks/useModalDismiss";
 import { useThemeColors } from "@/hooks/useThemeColors";
 
 export interface ModalCloseButtonProps {
@@ -18,14 +18,8 @@ export interface ModalCloseButtonProps {
  */
 export function ModalCloseButton({ onPress }: ModalCloseButtonProps) {
   const colors = useThemeColors();
-  const router = useRouter();
-
-  const dismiss =
-    onPress ??
-    (() => {
-      if (router.canGoBack()) router.back();
-      else router.replace("/");
-    });
+  const dismissModal = useModalDismiss();
+  const dismiss = onPress ?? dismissModal;
 
   return (
     <Pressable

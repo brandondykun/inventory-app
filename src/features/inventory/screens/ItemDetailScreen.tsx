@@ -4,11 +4,14 @@ import { Minus, Plus, X } from "lucide-react-native";
 import { useRef, useState, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AtParIcon, BelowMinIcon } from "@/components/icons";
 import { type BottomSheetRef } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
+import {
+  FLOATING_CLOSE_CLEARANCE,
+  FloatingCloseButton,
+} from "@/components/ui/FloatingCloseButton";
 import { Text } from "@/components/ui/Text";
 import { ModalToastOutlet, useToast } from "@/components/ui/Toast";
 import { useActiveOrganization } from "@/features/organizations/hooks";
@@ -36,7 +39,6 @@ export function ItemDetailScreen() {
     itemId: string;
     unitId: string;
   }>();
-  const insets = useSafeAreaInsets();
   const router = useRouter();
   const colors = useThemeColors();
   const { orgId } = useActiveOrganization();
@@ -98,7 +100,7 @@ export function ItemDetailScreen() {
           ) : (
             <ScrollView
               contentContainerStyle={{
-                paddingBottom: insets.bottom + 32,
+                paddingBottom: FLOATING_CLOSE_CLEARANCE,
                 paddingHorizontal: 16,
                 paddingTop: 8,
               }}
@@ -167,6 +169,12 @@ export function ItemDetailScreen() {
               )}
             </ScrollView>
           )}
+
+          {/* Reachable dismiss target at the bottom-center — the header X sits
+              far in the top-left corner. Rendered outside the state branches so
+              it's available while loading / on error too. */}
+          <FloatingCloseButton />
+
           <ModalToastOutlet />
         </View>
       </BottomSheetModalProvider>

@@ -30,7 +30,6 @@ export interface AddItemFormProps {
   orgId: string | undefined;
   unitId: string;
   onAdded: (summary: AddedItemSummary) => void;
-  onDone: () => void;
 }
 
 const EMPTY: StockAdjustmentInput = {
@@ -43,12 +42,7 @@ const EMPTY: StockAdjustmentInput = {
 
 /** The stocking form: pick/create an item, set quantity + unit, and (when the
  *  item tracks expiration) a date; each Add posts one stock adjustment. */
-export function AddItemForm({
-  orgId,
-  unitId,
-  onAdded,
-  onDone,
-}: AddItemFormProps) {
+export function AddItemForm({ orgId, unitId, onAdded }: AddItemFormProps) {
   const toast = useToast();
   const uomsQuery = useUnitsOfMeasureQuery(orgId);
   // The picker owns the item search/query; the form only tracks the chosen item
@@ -187,15 +181,12 @@ export function AddItemForm({
         </Text>
       ) : null}
 
-      <View className="gap-3">
-        <Button
-          label="Add to location"
-          onPress={submit}
-          loading={addMutation.isPending}
-          disabled={!formState.isValid || !orgId}
-        />
-        <Button label="Done" variant="secondary" onPress={onDone} />
-      </View>
+      <Button
+        label="Add to location"
+        onPress={submit}
+        loading={addMutation.isPending}
+        disabled={!formState.isValid || !orgId}
+      />
     </View>
   );
 }

@@ -29,7 +29,6 @@ export interface AddParLineFormProps {
   orgId: string | undefined;
   unitId: string;
   onAdded: (summary: AddedParLineSummary) => void;
-  onDone: () => void;
 }
 
 const EMPTY: ParLineInput = {
@@ -48,7 +47,6 @@ export function AddParLineForm({
   orgId,
   unitId,
   onAdded,
-  onDone,
 }: AddParLineFormProps) {
   const toast = useToast();
   const uomsQuery = useUnitsOfMeasureQuery(orgId);
@@ -179,15 +177,12 @@ export function AddParLineForm({
         </Text>
       ) : null}
 
-      <View className="gap-3">
-        <Button
-          label="Add to template"
-          onPress={submit}
-          loading={addMutation.isPending}
-          disabled={!formState.isValid || !orgId}
-        />
-        <Button label="Done" variant="secondary" onPress={onDone} />
-      </View>
+      <Button
+        label="Add to template"
+        onPress={submit}
+        loading={addMutation.isPending}
+        disabled={!formState.isValid || !orgId}
+      />
     </View>
   );
 }

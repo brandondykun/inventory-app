@@ -4,8 +4,11 @@ import { CheckCircle2, X } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import {
+  FLOATING_CLOSE_CLEARANCE,
+  FloatingCloseButton,
+} from "@/components/ui/FloatingCloseButton";
 import { Text } from "@/components/ui/Text";
 import { ModalToastOutlet } from "@/components/ui/Toast";
 import { useActiveOrganization } from "@/features/organizations/hooks";
@@ -22,7 +25,6 @@ import { AddItemForm, type AddedItemSummary } from "../components/AddItemForm";
 export function AddItemsScreen() {
   const { id, name } = useLocalSearchParams<{ id: string; name?: string }>();
   const colors = useThemeColors();
-  const insets = useSafeAreaInsets();
   const router = useRouter();
   const { orgId } = useActiveOrganization();
   const [added, setAdded] = useState<AddedItemSummary[]>([]);
@@ -61,7 +63,7 @@ export function AddItemsScreen() {
           <ScrollView
             className="flex-1"
             contentContainerClassName="flex-grow px-6 pb-8 pt-6 gap-6"
-            contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
+            contentContainerStyle={{ paddingBottom: FLOATING_CLOSE_CLEARANCE }}
             keyboardShouldPersistTaps="handled"
             automaticallyAdjustKeyboardInsets
           >
@@ -78,7 +80,6 @@ export function AddItemsScreen() {
               orgId={orgId}
               unitId={id}
               onAdded={(summary) => setAdded((prev) => [summary, ...prev])}
-              onDone={onDone}
             />
 
             {added.length > 0 ? (
@@ -110,6 +111,9 @@ export function AddItemsScreen() {
               </View>
             ) : null}
           </ScrollView>
+
+          <FloatingCloseButton label="Done" onPress={onDone} />
+
           <ModalToastOutlet />
         </View>
       </BottomSheetModalProvider>
