@@ -1,4 +1,5 @@
 import { Trash2 } from "lucide-react-native";
+import { useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 
 import { Text } from "@/components/ui/Text";
@@ -34,6 +35,13 @@ export function ParLineRow({
 }: ParLineRowProps) {
   const colors = useThemeColors();
   const uom = line.unit_of_measure_detail?.abbreviation;
+
+  // Cross-field "why did it stop" cue: when one stepper is blocked by the other,
+  // we bump the sibling's flash nonce so the *blocking* value pulses red. MIN
+  // blocked (can't exceed PAR) flashes PAR; PAR blocked (can't drop below MIN)
+  // flashes MIN.
+  const [minFlash, setMinFlash] = useState(0);
+  const [parFlash, setParFlash] = useState(0);
 
   return (
     <View className="gap-3 rounded-brand-card border border-border bg-card p-4">
@@ -73,6 +81,9 @@ export function ParLineRow({
             onChange={(min) => onChange({ ...edit, min })}
             disabled={removing}
             changed={changed?.min}
+            max={Number(edit.par)}
+            onBlocked={() => setParFlash((n) => n + 1)}
+            flashTick={minFlash}
           />
         </View>
         <View className="flex-1">
@@ -83,6 +94,9 @@ export function ParLineRow({
             onChange={(par) => onChange({ ...edit, par })}
             disabled={removing}
             changed={changed?.par}
+            min={Number(edit.min)}
+            onBlocked={() => setMinFlash((n) => n + 1)}
+            flashTick={parFlash}
           />
         </View>
       </View>

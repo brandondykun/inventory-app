@@ -32,6 +32,21 @@ describe("stepQuantity", () => {
   it("treats a non-numeric current value as zero", () => {
     expect(stepQuantity("", 1)).toBe("1");
   });
+
+  it("clamps to an upper bound (MIN can't exceed PAR)", () => {
+    expect(stepQuantity("3", 1, { max: 3 })).toBe("3");
+    expect(stepQuantity("2", 1, { max: 3 })).toBe("3");
+  });
+
+  it("clamps to a lower bound (PAR can't drop below MIN)", () => {
+    expect(stepQuantity("3", -1, { min: 3 })).toBe("3");
+    expect(stepQuantity("4", -1, { min: 3 })).toBe("3");
+  });
+
+  it("ignores non-finite bounds and still floors at zero", () => {
+    expect(stepQuantity("0", -1, { min: NaN })).toBe("0");
+    expect(stepQuantity("5", 1, { max: NaN })).toBe("6");
+  });
 });
 
 describe("diffParLines", () => {
