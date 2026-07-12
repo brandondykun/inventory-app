@@ -7,6 +7,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Text } from "@/components/ui/Text";
+import { ModalToastOutlet } from "@/components/ui/Toast";
 import { useActiveOrganization } from "@/features/organizations/hooks";
 import { useThemeColors } from "@/hooks/useThemeColors";
 
@@ -109,6 +110,7 @@ export function AddItemsScreen() {
               </View>
             ) : null}
           </ScrollView>
+          <ModalToastOutlet />
         </View>
       </BottomSheetModalProvider>
     </GestureHandlerRootView>

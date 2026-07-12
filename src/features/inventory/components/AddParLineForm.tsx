@@ -95,8 +95,8 @@ export function AddParLineForm({
         setSelectedItem(null);
         toast.show({
           variant: "success",
-          title: "Added",
-          message: "Item added to the par template",
+          message: "Added!",
+          size: "micro",
         });
       },
     });

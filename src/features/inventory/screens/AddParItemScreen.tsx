@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ModalCloseButton } from "@/components/ui/ModalCloseButton";
 import { Text } from "@/components/ui/Text";
+import { ModalToastOutlet } from "@/components/ui/Toast";
 import { useActiveOrganization } from "@/features/organizations/hooks";
 import { useThemeColors } from "@/hooks/useThemeColors";
 
@@ -105,6 +106,7 @@ export function AddParItemScreen() {
               </View>
             ) : null}
           </ScrollView>
+          <ModalToastOutlet />
         </View>
       </BottomSheetModalProvider>
     </GestureHandlerRootView>

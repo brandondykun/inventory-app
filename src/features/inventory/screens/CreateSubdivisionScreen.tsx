@@ -5,7 +5,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ModalCloseButton } from "@/components/ui/ModalCloseButton";
-import { useToast } from "@/components/ui/Toast";
+import { ModalToastOutlet, useToast } from "@/components/ui/Toast";
 import { useActiveOrganization } from "@/features/organizations/hooks";
 import { getErrorMessage } from "@/lib/api-error";
 
@@ -71,8 +71,8 @@ export function CreateSubdivisionScreen() {
                     onSuccess: () => {
                       toast.show({
                         variant: "success",
-                        title: "Success",
-                        message: "Subdivision created",
+                        message: "Created!",
+                        size: "micro",
                       });
                       if (router.canGoBack()) router.back();
                       else router.replace("/");
@@ -82,6 +82,7 @@ export function CreateSubdivisionScreen() {
               }
             />
           </ScrollView>
+          <ModalToastOutlet />
         </View>
       </BottomSheetModalProvider>
     </GestureHandlerRootView>

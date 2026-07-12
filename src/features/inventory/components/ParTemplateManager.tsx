@@ -96,8 +96,8 @@ export function ParTemplateManager({
       );
       toast.show({
         variant: "success",
-        title: "Saved",
-        message: "Par levels updated",
+        message: "Saved!",
+        size: "micro",
       });
     } catch (error) {
       toast.show({

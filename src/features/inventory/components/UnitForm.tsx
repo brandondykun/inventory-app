@@ -72,8 +72,8 @@ export function UnitForm({
     });
     toast.show({
       variant: "success",
-      title: "Success",
-      message: "Unit type created",
+      message: "Created!",
+      size: "micro",
     });
   };
 

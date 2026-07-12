@@ -9,6 +9,7 @@ import { BottomSheet, type BottomSheetRef } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { TextInput } from "@/components/ui/TextInput";
+import { useToast } from "@/components/ui/Toast";
 import { useThemeColors } from "@/hooks/useThemeColors";
 import { getErrorMessage } from "@/lib/api-error";
 
@@ -30,6 +31,7 @@ export interface CreateUomSheetProps {
 export function CreateUomSheet({ ref, orgId, onCreated }: CreateUomSheetProps) {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
+  const toast = useToast();
   const sheetRef = useRef<BottomSheetRef>(null);
   const createMutation = useCreateUnitOfMeasureMutation(orgId);
   const createdRef = useRef<UnitOfMeasure | null>(null);
@@ -56,6 +58,11 @@ export function CreateUomSheet({ ref, orgId, onCreated }: CreateUomSheetProps) {
           onSuccess: (created) => {
             createdRef.current = created;
             sheetRef.current?.dismiss();
+            toast.show({
+              variant: "success",
+              message: "Created!",
+              size: "micro",
+            });
           },
         },
       );
@@ -83,7 +90,7 @@ export function CreateUomSheet({ ref, orgId, onCreated }: CreateUomSheetProps) {
       <View className="gap-4">
         <View className="flex-row items-start justify-between gap-3">
           <View className="flex-1 gap-1">
-            <Text variant="h3">Create unit</Text>
+            <Text variant="h3">Create Unit of Measure</Text>
             <Text variant="bodySmall" tone="muted">
               How this item&apos;s quantity is counted (each, box, case…).
             </Text>

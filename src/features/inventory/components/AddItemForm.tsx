@@ -106,8 +106,8 @@ export function AddItemForm({
         setSelectedItem(null);
         toast.show({
           variant: "success",
-          title: "Added",
-          message: "Item added to this location",
+          message: "Added!",
+          size: "micro",
         });
       },
     });

@@ -10,7 +10,7 @@ import { AtParIcon, BelowMinIcon } from "@/components/icons";
 import { type BottomSheetRef } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
-import { useToast } from "@/components/ui/Toast";
+import { ModalToastOutlet, useToast } from "@/components/ui/Toast";
 import { useActiveOrganization } from "@/features/organizations/hooks";
 import { useThemeColors } from "@/hooks/useThemeColors";
 import { getErrorMessage } from "@/lib/api-error";
@@ -167,6 +167,7 @@ export function ItemDetailScreen() {
               )}
             </ScrollView>
           )}
+          <ModalToastOutlet />
         </View>
       </BottomSheetModalProvider>
     </GestureHandlerRootView>
