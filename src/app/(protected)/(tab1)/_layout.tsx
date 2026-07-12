@@ -46,7 +46,10 @@ export default function Tab1Layout() {
       />
       <Stack.Screen
         name="locations/add-items"
-        options={{ title: "Add items" }}
+        // fullScreenModal — same rationale as the item screen below: avoids the
+        // pageSheet swipe-dismiss fighting the form's bottom sheets. Close via
+        // the header X / Done.
+        options={{ title: "Add items", presentation: "fullScreenModal" }}
       />
       <Stack.Screen
         name="locations/create-par-template"
@@ -58,7 +61,12 @@ export default function Tab1Layout() {
       />
       <Stack.Screen
         name="locations/items/[itemId]"
-        options={{ title: "Item", presentation: "modal" }}
+        // fullScreenModal (not the pageSheet "modal"): the pageSheet's native
+        // swipe-to-dismiss couples to any scroll view inside it, so dragging a
+        // scrollable bottom sheet down nudged/closed the screen behind it. A
+        // full-screen modal has no such gesture, so sheets drag freely; close
+        // this screen via the header X button.
+        options={{ title: "Item", presentation: "fullScreenModal" }}
       />
     </Stack>
   );

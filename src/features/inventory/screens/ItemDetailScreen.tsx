@@ -60,7 +60,7 @@ export function ItemDetailScreen() {
           <Stack.Screen
             options={{
               title: overview?.name ?? "Item",
-              headerRight: () => (
+              headerLeft: () => (
                 <Pressable
                   onPress={() => router.back()}
                   hitSlop={8}
