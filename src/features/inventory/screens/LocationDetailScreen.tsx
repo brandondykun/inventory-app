@@ -1,8 +1,9 @@
 import { FlashList } from "@shopify/flash-list";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { MoreVertical } from "lucide-react-native";
-import { type ReactNode, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
+import { Plus, X } from "lucide-react-native";
+import { useMemo, useState } from "react";
+import { ActivityIndicator, ScrollView, View } from "react-native";
+import { FAB } from "react-native-paper";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
@@ -10,7 +11,6 @@ import {
   AddSubunitIcon,
   ParTemplateIcon,
 } from "@/components/icons";
-import { type BottomSheetRef } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { useActiveOrganization } from "@/features/organizations/hooks";
@@ -19,12 +19,33 @@ import { getErrorMessage } from "@/lib/api-error";
 
 import { ItemRow } from "../components/ItemRow";
 import { KitRow } from "../components/KitRow";
-import { LocationActionsSheet } from "../components/LocationActionsSheet";
 import { LocationDetailEmpty } from "../components/LocationDetailEmpty";
 import { LocationDetailHeader } from "../components/LocationDetailHeader";
 import { SubUnitCard } from "../components/SubUnitCard";
 import { useUnitOverviewQuery } from "../queries";
 import { buildDetailRows } from "./location-detail-rows";
+
+/**
+ * Icon sources for the FAB speed-dial. Paper's `IconSource` calls a function
+ * source directly with `{ size, color }`, so rendering our lucide icons this way
+ * keeps the app's iconography (and avoids pulling in a Material icon font).
+ */
+type FabIconProps = { size: number; color: string };
+const renderPlusIcon = ({ size, color }: FabIconProps) => (
+  <Plus size={size} color={color} />
+);
+const renderCloseIcon = ({ size, color }: FabIconProps) => (
+  <X size={size} color={color} />
+);
+const renderAddItemIcon = ({ size, color }: FabIconProps) => (
+  <AddItemIcon size={size} color={color} />
+);
+const renderAddSubunitIcon = ({ size, color }: FabIconProps) => (
+  <AddSubunitIcon size={size} color={color} />
+);
+const renderParTemplateIcon = ({ size, color }: FabIconProps) => (
+  <ParTemplateIcon size={size} color={color} />
+);
 
 /**
  * Location detail: one unit's direct items + link cards to its child units.
@@ -39,7 +60,7 @@ export function LocationDetailScreen() {
   const { orgId } = useActiveOrganization();
   const overviewQuery = useUnitOverviewQuery(orgId, id);
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
-  const menuRef = useRef<BottomSheetRef>(null);
+  const [fabOpen, setFabOpen] = useState(false);
 
   const overview = overviewQuery.data;
   const rows = useMemo(
@@ -87,22 +108,7 @@ export function LocationDetailScreen() {
 
   return (
     <View className="flex-1 bg-background">
-      <Stack.Screen
-        options={{
-          title: overview?.name ?? "Location",
-          headerRight: () => (
-            <Pressable
-              onPress={() => menuRef.current?.present()}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel="Location actions"
-              className="active:opacity-60"
-            >
-              <MoreVertical size={22} color={colors.textMain} />
-            </Pressable>
-          ),
-        }}
-      />
+      <Stack.Screen options={{ title: overview?.name ?? "Location" }} />
 
       {overviewQuery.isPending ? (
         <View className="flex-1 items-center justify-center">
@@ -211,43 +217,13 @@ export function LocationDetailScreen() {
             );
           }}
           ListHeaderComponent={
-            <View>
-              <LocationDetailHeader
-                name={overview.name}
-                unitTypeName={overview.unit_type?.name ?? null}
-                itemCount={overview.subtree_item_count}
-                belowMinCount={overview.subtree_below_min_count}
-                belowParCount={overview.subtree_below_par_count}
-              />
-              {/* First-class action bar — kept above the list so it stays
-                  reachable no matter how long the item list grows. The primary
-                  "Add item" button flexes to fill; the two square icon buttons
-                  are the same height/radius so the three read as one bar. */}
-              <View className="mb-3 flex-row gap-3">
-                <View className="flex-1">
-                  <Button
-                    label="Add item"
-                    icon={
-                      <AddItemIcon
-                        size={18}
-                        color={colors.primaryForeground}
-                      />
-                    }
-                    onPress={goAddItems}
-                  />
-                </View>
-                <HeaderIconAction
-                  label="Add a sub-unit"
-                  icon={<AddSubunitIcon size={20} color={colors.textMain} />}
-                  onPress={goCreateSubdivision}
-                />
-                <HeaderIconAction
-                  label="Create a par template"
-                  icon={<ParTemplateIcon size={20} color={colors.textMain} />}
-                  onPress={goCreateParTemplate}
-                />
-              </View>
-            </View>
+            <LocationDetailHeader
+              name={overview.name}
+              unitTypeName={overview.unit_type?.name ?? null}
+              itemCount={overview.subtree_item_count}
+              belowMinCount={overview.subtree_below_min_count}
+              belowParCount={overview.subtree_below_par_count}
+            />
           }
           contentContainerStyle={{
             paddingHorizontal: 16,
@@ -258,39 +234,50 @@ export function LocationDetailScreen() {
         />
       )}
 
-      <LocationActionsSheet
-        ref={menuRef}
-        locationName={overview?.name}
-        onAddItems={goAddItems}
-        onCreateSubdivision={goCreateSubdivision}
-        onCreateParTemplate={goCreateParTemplate}
+      {/* Single action surface for the screen — the header bar and overflow
+          menu were folded into this speed-dial. Rendered as the root view's
+          last child (not via <Portal>) so its full-screen backdrop stays
+          scoped to this screen and never floats over a pushed modal. Paper
+          applies safe-area padding internally, so it clears the home bar. The
+          FAB and each action are colored from tokens to match the app. */}
+      <FAB.Group
+        open={fabOpen}
+        visible
+        icon={fabOpen ? renderCloseIcon : renderPlusIcon}
+        color={colors.primaryForeground}
+        fabStyle={{ backgroundColor: colors.primary }}
+        accessibilityLabel="Location actions"
+        onStateChange={({ open }) => setFabOpen(open)}
+        actions={[
+          {
+            icon: renderParTemplateIcon,
+            label: "Create a par template",
+            onPress: goCreateParTemplate,
+            color: colors.textMain,
+            labelTextColor: colors.textMain,
+            style: { backgroundColor: colors.card },
+            containerStyle: { backgroundColor: colors.card },
+          },
+          {
+            icon: renderAddSubunitIcon,
+            label: "Add a sub-unit",
+            onPress: goCreateSubdivision,
+            color: colors.textMain,
+            labelTextColor: colors.textMain,
+            style: { backgroundColor: colors.card },
+            containerStyle: { backgroundColor: colors.card },
+          },
+          {
+            icon: renderAddItemIcon,
+            label: "Add item",
+            onPress: goAddItems,
+            color: colors.textMain,
+            labelTextColor: colors.textMain,
+            style: { backgroundColor: colors.card },
+            containerStyle: { backgroundColor: colors.card },
+          },
+        ]}
       />
     </View>
-  );
-}
-
-/**
- * Square, icon-only companion button to the primary "Add item" action in the
- * detail header. Matches Button's height (h-12) and radius so the action bar
- * reads as one row.
- */
-function HeaderIconAction({
-  label,
-  icon,
-  onPress,
-}: {
-  label: string;
-  icon: ReactNode;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      className="h-12 w-12 items-center justify-center rounded-brand-btn border border-border bg-surface active:opacity-80 hover:opacity-90"
-    >
-      {icon}
-    </Pressable>
   );
 }

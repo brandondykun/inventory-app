@@ -12,6 +12,7 @@ import { useColorScheme, vars } from "nativewind";
 import { useEffect } from "react";
 import { View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { PaperProvider } from "react-native-paper";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { ToastProvider } from "@/components/ui/Toast";
@@ -22,6 +23,7 @@ import { useNavigationTheme } from "@/hooks/useNavigationTheme";
 import { useThemeColors } from "@/hooks/useThemeColors";
 import { useThemeSync } from "@/hooks/useThemeSync";
 import { queryClient } from "@/lib/query-client";
+import { PaperDarkTheme, PaperLightTheme } from "@/theme/paper-theme";
 import { BrandTokens, type ColorPalette } from "@/theme/theme-tokens";
 
 import "../../globals.css";
@@ -64,7 +66,9 @@ const darkStyles = makeThemeVars(BrandTokens.dark);
 
 export default function RootLayout() {
   const { colorScheme } = useColorScheme();
-  const themeStyles = colorScheme === "dark" ? darkStyles : lightStyles;
+  const isDark = colorScheme === "dark";
+  const themeStyles = isDark ? darkStyles : lightStyles;
+  const paperTheme = isDark ? PaperDarkTheme : PaperLightTheme;
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
@@ -73,16 +77,21 @@ export default function RootLayout() {
           whole tree from one place. */}
       <View style={[{ flex: 1 }, themeStyles]}>
         <SafeAreaProvider>
-          <QueryClientProvider client={queryClient}>
-            <BottomSheetModalProvider>
-              <ToastProvider>
-                <AuthProvider>
-                  <RootNavigator />
-                  <StatusBar style="auto" />
-                </AuthProvider>
-              </ToastProvider>
-            </BottomSheetModalProvider>
-          </QueryClientProvider>
+          {/* Paper only backs `FAB.Group` (location detail speed-dial). The
+              theme is scheme-aware so Paper's defaults track the app; it renders
+              no overlay of its own here. */}
+          <PaperProvider theme={paperTheme}>
+            <QueryClientProvider client={queryClient}>
+              <BottomSheetModalProvider>
+                <ToastProvider>
+                  <AuthProvider>
+                    <RootNavigator />
+                    <StatusBar style="auto" />
+                  </AuthProvider>
+                </ToastProvider>
+              </BottomSheetModalProvider>
+            </QueryClientProvider>
+          </PaperProvider>
         </SafeAreaProvider>
       </View>
     </GestureHandlerRootView>
