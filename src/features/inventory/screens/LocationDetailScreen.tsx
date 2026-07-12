@@ -25,6 +25,8 @@ import { SubUnitCard } from "../components/SubUnitCard";
 import { useUnitOverviewQuery } from "../queries";
 import { buildDetailRows } from "./location-detail-rows";
 
+import { BrandTokens } from "@/theme/theme-tokens";
+
 /**
  * Icon sources for the FAB speed-dial. Paper's `IconSource` calls a function
  * source directly with `{ size, color }`, so rendering our lucide icons this way
@@ -46,6 +48,22 @@ const renderAddSubunitIcon = ({ size, color }: FabIconProps) => (
 const renderParTemplateIcon = ({ size, color }: FabIconProps) => (
   <ParTemplateIcon size={size} color={color} />
 );
+
+/**
+ * Corner radius for the speed-dial action labels. The labels use the card fill,
+ * so they take the card radius token; parsed to a number for RN's imperative
+ * `borderRadius` (the tokens are px strings for Tailwind), mirroring Toast.tsx.
+ */
+const FAB_LABEL_RADIUS = parseInt(BrandTokens.borderRadius.button, 10);
+// const FAB_LABEL_RADIUS = 10;
+
+/**
+ * Bottom padding that keeps scroll content clear of the floating FAB. The FAB is
+ * a 56px button sitting 16px above the safe-area inset; adding its height plus a
+ * gap on top of `insets.bottom` lands the last item just above the FAB instead
+ * of behind it.
+ */
+const FAB_BOTTOM_CLEARANCE = 88;
 
 /**
  * Location detail: one unit's direct items + link cards to its child units.
@@ -133,7 +151,9 @@ export function LocationDetailScreen() {
         </View>
       ) : isEmpty ? (
         <ScrollView
-          contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+          contentContainerStyle={{
+            paddingBottom: insets.bottom + FAB_BOTTOM_CLEARANCE,
+          }}
           showsVerticalScrollIndicator={false}
         >
           <LocationDetailHeader
@@ -228,7 +248,7 @@ export function LocationDetailScreen() {
           contentContainerStyle={{
             paddingHorizontal: 16,
             paddingTop: 8,
-            paddingBottom: insets.bottom + 24,
+            paddingBottom: insets.bottom + FAB_BOTTOM_CLEARANCE,
           }}
           showsVerticalScrollIndicator={false}
         />
@@ -256,7 +276,10 @@ export function LocationDetailScreen() {
             color: colors.textMain,
             labelTextColor: colors.textMain,
             style: { backgroundColor: colors.card },
-            containerStyle: { backgroundColor: colors.card },
+            containerStyle: {
+              backgroundColor: colors.card,
+              borderRadius: FAB_LABEL_RADIUS,
+            },
           },
           {
             icon: renderAddSubunitIcon,
@@ -265,7 +288,10 @@ export function LocationDetailScreen() {
             color: colors.textMain,
             labelTextColor: colors.textMain,
             style: { backgroundColor: colors.card },
-            containerStyle: { backgroundColor: colors.card },
+            containerStyle: {
+              backgroundColor: colors.card,
+              borderRadius: FAB_LABEL_RADIUS,
+            },
           },
           {
             icon: renderAddItemIcon,
@@ -274,7 +300,10 @@ export function LocationDetailScreen() {
             color: colors.textMain,
             labelTextColor: colors.textMain,
             style: { backgroundColor: colors.card },
-            containerStyle: { backgroundColor: colors.card },
+            containerStyle: {
+              backgroundColor: colors.card,
+              borderRadius: FAB_LABEL_RADIUS,
+            },
           },
         ]}
       />
