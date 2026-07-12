@@ -18,6 +18,8 @@ export interface QuantityStepperProps {
   /** Colors the label + value. "warning" (amber) marks the restock threshold. */
   tone?: Tone;
   disabled?: boolean;
+  /** Highlight this field as edited (value differs from the saved server value). */
+  changed?: boolean;
 }
 
 // Color is applied via the Text `tone` prop (a single color class) rather than a
@@ -35,6 +37,14 @@ const labelTone: Record<Tone, TextTone> = {
   primary: "primary",
 };
 
+// The "edited" border + soft fill tracks the field's tone, so a changed MIN
+// glows amber (warning) and a changed PAR glows indigo (primary).
+const changedTone: Record<Tone, string> = {
+  default: "border-primary bg-primary-soft",
+  warning: "border-warning bg-warning-soft",
+  primary: "border-primary bg-primary-soft",
+};
+
 /**
  * A labelled `– value +` stepper for whole/decimal quantities. Steps by 1 and
  * floors at 0 (via `stepQuantity`), firing a light haptic tick on each actual
@@ -47,6 +57,7 @@ export function QuantityStepper({
   onChange,
   tone = "default",
   disabled = false,
+  changed = false,
 }: QuantityStepperProps) {
   const colors = useThemeColors();
 
@@ -62,9 +73,9 @@ export function QuantityStepper({
 
   return (
     <View
-      className={`h-11 flex-row items-center rounded-2xl border border-border-strong bg-background pl-3 pr-1 ${
-        disabled ? "opacity-50" : ""
-      }`}
+      className={`h-11 flex-row items-center rounded-2xl border pl-3 pr-1 ${
+        changed ? changedTone[tone] : "border-border-strong bg-background"
+      } ${disabled ? "opacity-50" : ""}`}
     >
       <Text variant="overline" tone={labelTone[tone]}>
         {label}

@@ -15,6 +15,8 @@ export interface ParLineRowProps {
   onChange: (edit: ParLineEdit) => void;
   onRemove: () => void;
   removing?: boolean;
+  /** Which of this line's fields differ from the saved values (for highlighting). */
+  changed?: { par: boolean; min: boolean };
 }
 
 /**
@@ -28,6 +30,7 @@ export function ParLineRow({
   onChange,
   onRemove,
   removing = false,
+  changed,
 }: ParLineRowProps) {
   const colors = useThemeColors();
   const uom = line.unit_of_measure_detail?.abbreviation;
@@ -69,6 +72,7 @@ export function ParLineRow({
             value={edit.min}
             onChange={(min) => onChange({ ...edit, min })}
             disabled={removing}
+            changed={changed?.min}
           />
         </View>
         <View className="flex-1">
@@ -78,6 +82,7 @@ export function ParLineRow({
             value={edit.par}
             onChange={(par) => onChange({ ...edit, par })}
             disabled={removing}
+            changed={changed?.par}
           />
         </View>
       </View>

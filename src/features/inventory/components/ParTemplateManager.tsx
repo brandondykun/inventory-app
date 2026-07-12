@@ -90,6 +90,22 @@ export function ParTemplateManager({
   const changes = useMemo(() => diffParLines(lines, edits), [lines, edits]);
   const hasChanges = changes.length > 0;
 
+  // Derive per-field highlight flags and a changed-field count from the same diff
+  // that Save iterates over, so what's highlighted always matches what gets saved.
+  // A line's payload holds only the changed fields, so its keys are the flags and
+  // their total (min + par counted separately) is the count on the save pill.
+  const { changedByLine, changedFieldCount } = useMemo(() => {
+    const map: Record<string, { par: boolean; min: boolean }> = {};
+    let count = 0;
+    for (const change of changes) {
+      const par = change.payload.par_quantity !== undefined;
+      const min = change.payload.min_quantity !== undefined;
+      map[change.lineId] = { par, min };
+      count += Number(par) + Number(min);
+    }
+    return { changedByLine: map, changedFieldCount: count };
+  }, [changes]);
+
   // The floating pill is the single primary action for this screen: "Close" when
   // there's nothing to save, "Save & close" when there are pending edits. In the
   // dirty case it PATCHes every changed line at once, then dismisses on success;
@@ -173,6 +189,7 @@ export function ParTemplateManager({
               }
               onRemove={() => onRemove(line.id)}
               removing={removingId === line.id}
+              changed={changedByLine[line.id]}
             />
           ))}
         </View>
@@ -187,6 +204,7 @@ export function ParTemplateManager({
 
       <FloatingCloseButton
         label={hasChanges ? "Save & close" : "Close"}
+        count={changedFieldCount}
         loading={saving}
         onPress={onCloseOrSave}
       />
