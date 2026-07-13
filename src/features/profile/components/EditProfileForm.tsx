@@ -29,7 +29,10 @@ export function EditProfileForm() {
 
   const onSubmit = handleSubmit((values) => {
     updateMutation.mutate(values, {
-      onSuccess: () => router.back(),
+      onSuccess: () => {
+        if (router.canGoBack()) router.back();
+        else router.replace("/(protected)/(tab3)");
+      },
     });
   });
 
