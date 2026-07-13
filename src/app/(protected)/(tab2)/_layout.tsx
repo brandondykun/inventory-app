@@ -17,6 +17,8 @@ export default function Tab2Layout() {
         headerStyle: { backgroundColor: colors.background },
         headerTintColor: colors.textMain,
         headerTitleStyle: { color: colors.textMain },
+        // No bottom hairline under any header in this stack.
+        headerShadowVisible: false,
       }}
     >
       <Stack.Screen name="index" options={{ title: "Team" }} />

@@ -27,6 +27,8 @@ export default function Tab1Layout() {
         },
         headerTintColor: colors.primary,
         headerTitleStyle: { color: colors.textMain },
+        // No bottom hairline under any header in this stack.
+        headerShadowVisible: false,
       }}
     >
       <Stack.Screen

@@ -159,6 +159,9 @@ function RootNavigator() {
           headerStyle: { backgroundColor: colors.background },
           headerTintColor: colors.textMain,
           headerTitleStyle: { color: colors.textMain },
+          // No bottom hairline on any header (e.g. the auth screens that opt
+          // their header back on). Nested stacks set this too.
+          headerShadowVisible: false,
         }}
       >
         {/* Public routes — only reachable while signed out. */}

@@ -17,12 +17,11 @@ export default function Tab3Layout() {
         headerStyle: { backgroundColor: colors.background },
         headerTintColor: colors.textMain,
         headerTitleStyle: { color: colors.textMain },
+        // No bottom hairline under any header in this stack.
+        headerShadowVisible: false,
       }}
     >
-      <Stack.Screen
-        name="index"
-        options={{ title: "Profile", headerShadowVisible: false }}
-      />
+      <Stack.Screen name="index" options={{ title: "Profile" }} />
       <Stack.Screen name="edit-profile" options={{ title: "Edit profile" }} />
     </Stack>
   );

@@ -19,13 +19,11 @@ export default function RegisterScreen() {
       className="flex-1 bg-background"
       edges={["bottom", "left", "right"]}
     >
-      {/* Keep the header for the back button, but drop the title text and the
-          bottom hairline so the in-screen "Create account" heading reads as the
-          title. Header background/tint are themed on the navigator in
-          _layout.tsx before the push transition. */}
-      <Stack.Screen
-        options={{ headerShown: true, title: "", headerShadowVisible: false }}
-      />
+      {/* Keep the header for the back button, but drop the title text so the
+          in-screen "Create account" heading reads as the title. Header
+          background/tint and the (removed) bottom hairline are themed on the
+          navigator in _layout.tsx before the push transition. */}
+      <Stack.Screen options={{ headerShown: true, title: "" }} />
       <KeyboardAvoidingView
         className="flex-1"
         behavior={Platform.OS === "ios" ? "padding" : undefined}
