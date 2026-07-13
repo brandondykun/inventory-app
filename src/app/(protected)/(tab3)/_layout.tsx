@@ -19,7 +19,10 @@ export default function Tab3Layout() {
         headerTitleStyle: { color: colors.textMain },
       }}
     >
-      <Stack.Screen name="index" options={{ title: "Profile" }} />
+      <Stack.Screen
+        name="index"
+        options={{ title: "Profile", headerShadowVisible: false }}
+      />
       <Stack.Screen name="edit-profile" options={{ title: "Edit profile" }} />
     </Stack>
   );

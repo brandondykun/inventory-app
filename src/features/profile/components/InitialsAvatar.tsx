@@ -28,7 +28,13 @@ export function InitialsAvatar({
       accessible
       accessibilityLabel={`Avatar for ${initials}`}
     >
-      <Text variant="title" className="text-primary">
+      {/* Size via inline fontSize, not a `text-*` class: the Text variant already
+          sets a font size, and an appended size class doesn't reliably win. */}
+      <Text
+        variant="title"
+        className="text-primary"
+        style={{ fontSize: Math.round(size * 0.42), lineHeight: Math.round(size * 0.5) }}
+      >
         {initials}
       </Text>
     </View>
