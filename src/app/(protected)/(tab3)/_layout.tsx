@@ -20,6 +20,7 @@ export default function Tab3Layout() {
       }}
     >
       <Stack.Screen name="index" options={{ title: "Profile" }} />
+      <Stack.Screen name="edit-profile" options={{ title: "Edit profile" }} />
     </Stack>
   );
 }
