@@ -6,7 +6,7 @@ import {
   type PressableProps,
 } from "react-native";
 
-type Variant = "primary" | "secondary" | "tonal" | "ghost";
+type Variant = "primary" | "secondary" | "tonal" | "ghost" | "danger";
 type IconPosition = "left" | "right";
 
 interface ButtonProps extends Omit<PressableProps, "children"> {
@@ -30,6 +30,8 @@ const containerStyles: Record<Variant, string> = {
   // elevated surfaces where `secondary` (bg-surface) collides in dark mode.
   tonal: "bg-surface-strong active:opacity-80",
   ghost: "bg-transparent active:opacity-70",
+  // Destructive action — subtle error-tinted fill with error-colored label.
+  danger: "bg-error-soft active:opacity-80",
 };
 
 const labelStyles: Record<Variant, string> = {
@@ -37,6 +39,7 @@ const labelStyles: Record<Variant, string> = {
   secondary: "text-text",
   tonal: "text-text",
   ghost: "text-primary",
+  danger: "text-error",
 };
 
 export function Button({
