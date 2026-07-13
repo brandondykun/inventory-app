@@ -25,7 +25,7 @@ export function ThemeToggle() {
   const setTheme = useThemeStore((state) => state.setTheme);
 
   return (
-    <View className="flex-row gap-1 rounded-brand-input bg-surface p-1">
+    <View className="flex-row gap-1 rounded-brand-input bg-surface-strong p-1">
       {OPTIONS.map((option) => {
         const selected = theme === option.value;
         return (
@@ -35,13 +35,13 @@ export function ThemeToggle() {
             accessibilityState={{ selected }}
             onPress={() => setTheme(option.value)}
             className={`flex-1 items-center rounded-lg py-2 ${
-              selected ? "bg-surface-strong" : ""
+              selected ? "bg-primary" : ""
             }`}
             style={selected ? selectedShadow : undefined}
           >
             <Text
               className={`text-sm font-medium ${
-                selected ? "text-text" : "text-text-muted"
+                selected ? "text-primary-foreground" : "text-text-muted"
               }`}
             >
               {option.label}
