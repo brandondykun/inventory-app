@@ -26,6 +26,12 @@ export interface RegisterPayload {
   last_name: string;
 }
 
+/** Body for `PATCH /api/users/me/` — the user-editable profile fields. */
+export interface UpdateProfilePayload {
+  first_name: string;
+  last_name: string;
+}
+
 /** Body of a successful mobile login (`X-Client-Type: mobile`). */
 export interface AuthTokens {
   access: string;

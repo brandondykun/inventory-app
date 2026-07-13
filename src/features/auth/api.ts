@@ -7,6 +7,7 @@ import type {
   LoginPayload,
   LoginResponse,
   RegisterPayload,
+  UpdateProfilePayload,
   User,
 } from "./types";
 
@@ -28,6 +29,14 @@ export async function register(payload: RegisterPayload): Promise<User> {
 /** Fetch the currently authenticated user. */
 export async function fetchMe(): Promise<User> {
   const { data } = await apiClient.get<User>("/api/users/me/");
+  return data;
+}
+
+/** Update the current user's editable profile fields (name). */
+export async function updateMe(
+  payload: UpdateProfilePayload,
+): Promise<User> {
+  const { data } = await apiClient.patch<User>("/api/users/me/", payload);
   return data;
 }
 

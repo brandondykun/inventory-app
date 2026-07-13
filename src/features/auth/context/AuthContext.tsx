@@ -15,7 +15,12 @@ import {
   getRefreshToken,
   setTokens,
 } from "../services/token-store";
-import type { LoginPayload, RegisterPayload, User } from "../types";
+import type {
+  LoginPayload,
+  RegisterPayload,
+  UpdateProfilePayload,
+  User,
+} from "../types";
 
 // Wire the auth behavior onto the shared HTTP client as soon as this feature is
 // loaded — before any request is made.
@@ -38,6 +43,7 @@ interface AuthContextValue {
   user: User | null;
   login: (payload: LoginPayload) => Promise<void>;
   register: (payload: RegisterPayload) => Promise<void>;
+  updateProfile: (payload: UpdateProfilePayload) => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -131,6 +137,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await login({ email: payload.email, password: payload.password });
   }
 
+  async function updateProfile(payload: UpdateProfilePayload) {
+    const updated = await authApi.updateMe(payload);
+    setUser(updated);
+  }
+
   async function logout() {
     await authApi.logout();
     setUser(null);
@@ -138,7 +149,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AuthContext value={{ status, user, login, register, logout }}>
+    <AuthContext
+      value={{ status, user, login, register, updateProfile, logout }}
+    >
       {children}
     </AuthContext>
   );
