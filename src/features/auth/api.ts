@@ -31,6 +31,15 @@ export async function fetchMe(): Promise<User> {
   return data;
 }
 
+/** Update the current user's editable profile fields (name). */
+export async function updateMe(payload: {
+  first_name: string;
+  last_name: string;
+}): Promise<User> {
+  const { data } = await apiClient.patch<User>("/api/users/me/", payload);
+  return data;
+}
+
 /**
  * Blacklist the refresh token on the server, then drop local tokens.
  * Local tokens are cleared even if the network call fails, so logout always
