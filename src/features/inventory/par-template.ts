@@ -16,11 +16,21 @@ export function formatQuantity(value: string | null | undefined): string {
   return String(n);
 }
 
-/** Step a quantity string by `delta` (±1 from the stepper), never below zero. */
-export function stepQuantity(value: string, delta: number): string {
+/**
+ * Step a quantity string by `delta` (±1 from the stepper) and clamp to bounds.
+ * Always floors at zero; `bounds.min`/`bounds.max` narrow that further (used to
+ * keep MIN ≤ PAR and PAR ≥ MIN). Non-finite bounds are ignored.
+ */
+export function stepQuantity(
+  value: string,
+  delta: number,
+  bounds?: { min?: number; max?: number },
+): string {
   const n = Number(value);
   const base = Number.isFinite(n) ? n : 0;
-  return String(Math.max(0, base + delta));
+  const lower = Math.max(0, Number.isFinite(bounds?.min) ? bounds!.min! : 0);
+  const upper = Number.isFinite(bounds?.max) ? bounds!.max! : Infinity;
+  return String(Math.min(upper, Math.max(lower, base + delta)));
 }
 
 /**

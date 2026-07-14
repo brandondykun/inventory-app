@@ -19,6 +19,12 @@ export interface FloatingCloseButtonProps {
    * async action the pill triggers (like a save-and-close) is in flight.
    */
   loading?: boolean;
+  /**
+   * Optional count shown as a badge to the right of the label (e.g. the number
+   * of pending changes a "Save & close" press will write). Rendered only when
+   * greater than 0 and not loading.
+   */
+  count?: number;
 }
 
 /** Gap between the pill and the safe-area inset (clears the home indicator). */
@@ -65,6 +71,7 @@ export function FloatingCloseButton({
   onPress,
   label = "Close",
   loading = false,
+  count,
 }: FloatingCloseButtonProps) {
   const colors = useThemeColors();
   const dismissModal = useModalDismiss();
@@ -101,9 +108,18 @@ export function FloatingCloseButton({
         {loading ? (
           <ActivityIndicator color={colors.primaryForeground} />
         ) : (
-          <Text className="text-base font-semibold text-primary-foreground">
-            {label}
-          </Text>
+          <>
+            <Text tone="inverse" className="text-base font-semibold">
+              {label}
+            </Text>
+            {count && count > 0 ? (
+              <View className="ml-2 h-6 min-w-6 items-center justify-center rounded-full bg-primary-foreground px-1.5">
+                <Text tone="primary" className="text-sm font-bold">
+                  {count}
+                </Text>
+              </View>
+            ) : null}
+          </>
         )}
       </Pressable>
     </View>
