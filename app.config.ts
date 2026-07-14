@@ -27,7 +27,7 @@ const config: ExpoConfig = {
   slug: APP_SLUG,
   version: "1.0.0",
   orientation: "portrait",
-  icon: "./assets/images/icon.png",
+  icon: "./assets/images/ios-dark.png",
   scheme: APP_SCHEME,
   userInterfaceStyle: "automatic",
   ios: {
