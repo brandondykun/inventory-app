@@ -1,11 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { fetchOrganizations } from "./api";
+import { fetchOrganizations, fetchSubscription } from "./api";
 
 /** Feature-namespaced query keys — reads and invalidations share these. */
 export const organizationKeys = {
   all: ["organizations"] as const,
   list: () => [...organizationKeys.all, "list"] as const,
+  // Members/invites: when a frontend invites feature lands, its create
+  // mutation must invalidate this key so member usage stays fresh.
+  subscription: (orgId: string) =>
+    [...organizationKeys.all, "subscription", orgId] as const,
 };
 
 /**
@@ -17,5 +21,18 @@ export function useOrganizationsQuery(options?: { enabled?: boolean }) {
     queryKey: organizationKeys.list(),
     queryFn: fetchOrganizations,
     enabled: options?.enabled ?? true,
+  });
+}
+
+/**
+ * The active org's plan/limits/usage. Fires in the background once `orgId` is
+ * known (does not block the splash); idle until then. Freshness after a create
+ * is handled by explicit invalidation in the create mutations.
+ */
+export function useSubscriptionQuery(orgId: string | undefined) {
+  return useQuery({
+    queryKey: organizationKeys.subscription(orgId ?? ""),
+    queryFn: () => fetchSubscription(orgId as string),
+    enabled: !!orgId,
   });
 }

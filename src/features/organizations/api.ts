@@ -4,6 +4,7 @@ import type {
   CreateOrganizationRequest,
   Organization,
   Paginated,
+  Subscription,
 } from "./types";
 
 /** List the current user's organizations (paginated, membership-scoped). */
@@ -21,6 +22,16 @@ export async function createOrganization(
   const { data } = await apiClient.post<Organization>(
     "/api/organizations/",
     payload,
+  );
+  return data;
+}
+
+/** Fetch an organization's plan, effective limits, and current usage. */
+export async function fetchSubscription(
+  orgId: string,
+): Promise<Subscription> {
+  const { data } = await apiClient.get<Subscription>(
+    `/api/organizations/${orgId}/subscription/`,
   );
   return data;
 }
