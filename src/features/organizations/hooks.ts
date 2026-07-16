@@ -1,5 +1,11 @@
-import { useOrganizationsQuery } from "./queries";
-import type { Organization } from "./types";
+import {
+  canAddResource as canAdd,
+  isAtLimit as atLimit,
+  remaining as remainingFor,
+  subscriptionActive as isActive,
+} from "./entitlements";
+import { useOrganizationsQuery, useSubscriptionQuery } from "./queries";
+import type { CountedResource, Organization } from "./types";
 
 /**
  * The user's active organization. Multi-org selection isn't built yet, so the
@@ -20,5 +26,30 @@ export function useActiveOrganization(): {
     orgId: organization?.id,
     isPending: query.isPending,
     isError: query.isError,
+  };
+}
+
+/**
+ * App-wide entitlement checks for the active org. Binds the loaded subscription
+ * into ready-to-call helpers so screens never re-implement the limit formula or
+ * thread the subscription object around: `canAddResource("items")`.
+ *
+ * Permissive while loading: when the subscription hasn't resolved, checks allow
+ * the action. Usage can be seconds-stale and the network slow; the API enforces
+ * the real cap with a 400, so a permissive default avoids a false upgrade prompt
+ * on a not-yet-loaded fetch. Callers wanting a stricter UX can read `isPending`.
+ */
+export function useEntitlements() {
+  const { orgId } = useActiveOrganization();
+  const query = useSubscriptionQuery(orgId);
+  const sub = query.data;
+  return {
+    subscription: sub,
+    isPending: query.isPending,
+    isError: query.isError,
+    canAddResource: (r: CountedResource) => (sub ? canAdd(sub, r) : true),
+    isAtLimit: (r: CountedResource) => (sub ? atLimit(sub, r) : false),
+    remaining: (r: CountedResource) => (sub ? remainingFor(sub, r) : null),
+    subscriptionActive: () => (sub ? isActive(sub) : true),
   };
 }
