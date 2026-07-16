@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import type { Paginated } from "@/features/organizations/types";
+import { organizationKeys } from "@/features/organizations/queries";
 
 import {
   createInventoryUnit,
@@ -46,6 +47,12 @@ export function useCreateInventoryUnitMutation(orgId: string | undefined) {
       if (created.parent) {
         queryClient.invalidateQueries({
           queryKey: inventoryKeys.overview(orgId ?? "", created.parent),
+        });
+      } else {
+        // A top-level unit is a "location" — it moves org-wide usage, so the
+        // entitlements gate must refetch. Subdivisions have no org-wide count.
+        queryClient.invalidateQueries({
+          queryKey: organizationKeys.subscription(orgId ?? ""),
         });
       }
     },
@@ -99,6 +106,10 @@ export function useCreateItemMutation(orgId: string | undefined) {
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: [...inventoryKeys.all, "items", orgId ?? ""],
+      });
+      // A new item moves org-wide usage — refetch the entitlements gate.
+      queryClient.invalidateQueries({
+        queryKey: organizationKeys.subscription(orgId ?? ""),
       });
     },
   });
