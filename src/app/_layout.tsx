@@ -1,3 +1,4 @@
+import { useReactQueryDevTools } from "@dev-plugins/react-query";
 import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Stack, ThemeProvider } from "expo-router";
@@ -18,7 +19,10 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ToastProvider } from "@/components/ui/Toast";
 import { AuthProvider, useAuth } from "@/features/auth";
 import { OrganizationGateError } from "@/features/organizations/components/OrganizationGateError";
-import { useOrganizationsQuery } from "@/features/organizations/queries";
+import {
+  useOrganizationsQuery,
+  useSubscriptionQuery,
+} from "@/features/organizations/queries";
 import { useNavigationTheme } from "@/hooks/useNavigationTheme";
 import { useThemeColors } from "@/hooks/useThemeColors";
 import { useThemeSync } from "@/hooks/useThemeSync";
@@ -70,6 +74,8 @@ export default function RootLayout() {
   const themeStyles = isDark ? darkStyles : lightStyles;
   const paperTheme = isDark ? PaperDarkTheme : PaperLightTheme;
 
+  useReactQueryDevTools(queryClient); // NOTE: This is a dev-only plugin that allows you to inspect the query cache and see the data that is being fetched.
+
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       {/* The token palette is published here as CSS variables; every semantic
@@ -115,6 +121,15 @@ function RootNavigator() {
   // Only fetch once signed in; disabled while signed out (a disabled query still
   // reports `isPending`, hence the `!signedIn` guard on `ready` below).
   const orgQuery = useOrganizationsQuery({ enabled: signedIn });
+
+  // Mount the subscription/entitlements fetch at the root so it fires the moment
+  // the active org is known — populating the cache app-wide before any screen
+  // needs to gate a create. `enabled: !!orgId` keeps it idle until then, and it
+  // deliberately does NOT gate `ready` below, so it loads in the background and
+  // never delays app entry. (Multi-org: first org is active — see
+  // `useActiveOrganization`.) Any later `useEntitlements()` reads this cache.
+  const orgId = orgQuery.data?.results[0]?.id;
+  useSubscriptionQuery(orgId);
 
   // Hold the splash until the session/theme are restored AND — when signed in —
   // the org-existence check has resolved, so onboarding never flashes before an
