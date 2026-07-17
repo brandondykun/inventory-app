@@ -19,6 +19,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ToastProvider } from "@/components/ui/Toast";
 import { AuthProvider, useAuth } from "@/features/auth";
 import { OrganizationGateError } from "@/features/organizations/components/OrganizationGateError";
+import { SubscriptionGateProvider } from "@/features/organizations/SubscriptionGateProvider";
 import {
   useOrganizationsQuery,
   useSubscriptionQuery,
@@ -91,8 +92,10 @@ export default function RootLayout() {
               <BottomSheetModalProvider>
                 <ToastProvider>
                   <AuthProvider>
-                    <RootNavigator />
-                    <StatusBar style="auto" />
+                    <SubscriptionGateProvider>
+                      <RootNavigator />
+                      <StatusBar style="auto" />
+                    </SubscriptionGateProvider>
                   </AuthProvider>
                 </ToastProvider>
               </BottomSheetModalProvider>
