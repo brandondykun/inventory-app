@@ -14,7 +14,7 @@ import { SelectableOption } from "@/components/ui/SelectableOption";
 import { Text } from "@/components/ui/Text";
 import { TextInput } from "@/components/ui/TextInput";
 import { useThemeColors } from "@/hooks/useThemeColors";
-import { useSubscriptionGate } from "@/features/organizations/SubscriptionGateProvider";
+import { useSubscriptionGate } from "@/features/organizations/use-subscription-gate";
 
 import { useItemsQuery } from "../queries";
 import type { Item } from "../types";

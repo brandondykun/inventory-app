@@ -19,7 +19,6 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ToastProvider } from "@/components/ui/Toast";
 import { AuthProvider, useAuth } from "@/features/auth";
 import { OrganizationGateError } from "@/features/organizations/components/OrganizationGateError";
-import { SubscriptionGateProvider } from "@/features/organizations/SubscriptionGateProvider";
 import {
   useOrganizationsQuery,
   useSubscriptionQuery,
@@ -92,10 +91,8 @@ export default function RootLayout() {
               <BottomSheetModalProvider>
                 <ToastProvider>
                   <AuthProvider>
-                    <SubscriptionGateProvider>
-                      <RootNavigator />
-                      <StatusBar style="auto" />
-                    </SubscriptionGateProvider>
+                    <RootNavigator />
+                    <StatusBar style="auto" />
                   </AuthProvider>
                 </ToastProvider>
               </BottomSheetModalProvider>
@@ -197,6 +194,13 @@ function RootNavigator() {
         {/* Signed in with an organization — the main app. */}
         <Stack.Protected guard={signedIn && hasOrganization}>
           <Stack.Screen name="(protected)" />
+          {/* App-wide upgrade gate — root-level so it presents full-screen above
+              the tab bar and any nested modal, reachable from any tab via
+              `useSubscriptionGate().guard`. Not tab-specific. */}
+          <Stack.Screen
+            name="subscription-gate"
+            options={{ presentation: "fullScreenModal", headerShown: false }}
+          />
         </Stack.Protected>
       </Stack>
     </ThemeProvider>

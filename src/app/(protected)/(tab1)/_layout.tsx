@@ -4,7 +4,7 @@ import { Pressable } from "react-native";
 
 import { ModalCloseButton } from "@/components/ui/ModalCloseButton";
 import { useThemeColors } from "@/hooks/useThemeColors";
-import { useSubscriptionGate } from "@/features/organizations/SubscriptionGateProvider";
+import { useSubscriptionGate } from "@/features/organizations/use-subscription-gate";
 
 /**
  * Stack for the Inventory tab. Screens pushed here (location detail, create)
