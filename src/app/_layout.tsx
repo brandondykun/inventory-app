@@ -16,6 +16,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { PaperProvider } from "react-native-paper";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { ModalCloseButton } from "@/components/ui/ModalCloseButton";
 import { ToastProvider } from "@/components/ui/Toast";
 import { AuthProvider, useAuth } from "@/features/auth";
 import { OrganizationGateError } from "@/features/organizations/components/OrganizationGateError";
@@ -199,7 +200,16 @@ function RootNavigator() {
               `useSubscriptionGate().guard`. Not tab-specific. */}
           <Stack.Screen
             name="subscription-gate"
-            options={{ presentation: "fullScreenModal", headerShown: false }}
+            options={{
+              presentation: "fullScreenModal",
+              // Shown header with no title/back button and no bottom hairline —
+              // just an X in the top-right to dismiss the full-screen gate.
+              headerShown: true,
+              title: "",
+              headerBackVisible: false,
+              headerShadowVisible: false,
+              headerRight: () => <ModalCloseButton />,
+            }}
           />
         </Stack.Protected>
       </Stack>

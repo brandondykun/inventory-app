@@ -4,7 +4,6 @@ import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/components/ui/Button";
-import { ModalCloseButton } from "@/components/ui/ModalCloseButton";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { useEntitlements } from "@/features/organizations/hooks";
@@ -18,7 +17,9 @@ import { useThemeColors } from "@/hooks/useThemeColors";
 
 const COUNTED_RESOURCES: CountedResource[] = ["locations", "items", "members"];
 
-function isCountedResource(value: string | undefined): value is CountedResource {
+function isCountedResource(
+  value: string | undefined,
+): value is CountedResource {
   return value !== undefined && (COUNTED_RESOURCES as string[]).includes(value);
 }
 
@@ -74,11 +75,8 @@ export default function SubscriptionGateScreen() {
   return (
     <View
       className="flex-1 bg-background"
-      style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
+      style={{ paddingBottom: insets.bottom }}
     >
-      <View className="flex-row justify-end px-4 pt-2">
-        <ModalCloseButton />
-      </View>
       <View className="flex-1 items-center justify-center gap-4 px-8">
         <Sparkles size={56} color={colors.primary} />
         <Text variant="h3" className="text-center">
@@ -94,7 +92,11 @@ export default function SubscriptionGateScreen() {
         ) : null}
       </View>
       <View className="gap-3 px-6 pb-4">
-        <Button label={copy.upgradeLabel} variant="primary" onPress={onUpgrade} />
+        <Button
+          label={copy.upgradeLabel}
+          variant="primary"
+          onPress={onUpgrade}
+        />
         <Button label={copy.dismissLabel} variant="ghost" onPress={dismiss} />
       </View>
     </View>
