@@ -223,3 +223,47 @@ modal: Upgrade → placeholder (toast + TODO) ; Not now → close (stay on origi
 | `src/app/_layout.tsx` | mount the provider |
 | `src/app/(protected)/(tab1)/_layout.tsx` | `AddLocationButton` → `guard("locations", …)` |
 | `src/features/inventory/components/ItemPicker.tsx` | `openCreate` → `guard("items", …)` |
+
+---
+
+## Revision 2026-07-16 — mechanism changed to a full-screen route
+
+The final whole-branch review surfaced two blockers in the bottom-sheet + provider
+design above, and the desired look changed to **full screen**. The gate is now a
+**root-level `fullScreenModal` route**, not a bottom sheet.
+
+**Why the change:**
+- The item call sites (`ItemPicker`, inside `AddItemsScreen` / `AddParItemScreen`)
+  run their own nested `BottomSheetModalProvider`; a root-mounted bottom sheet
+  rendered *behind* those native modals (invisible on iOS/Android).
+- The always-mounted provider called `useEntitlements()`, firing `GET /organizations/`
+  while signed out.
+- The user wants a full-screen presentation, not a bottom sheet.
+
+A navigation screen has no portal, renders above everything (including nested
+modals), and is only mounted when navigated to — fixing both blockers and giving
+the full-screen look.
+
+**Revised architecture (supersedes §Architecture components 2-4 above):**
+- **Keep** `subscription-gate-copy.ts` (§1) unchanged — the pure `resolveGateCopy`.
+- **Remove** `SubscriptionGateModal.tsx` and `SubscriptionGateProvider.tsx`.
+- **Add** the route `src/app/subscription-gate.tsx` — a full-screen screen. Reads a
+  `resource` param (+ optional copy-override params), reads usage/limit from the
+  cached `useEntitlements()`, renders the icon/title/body/usage line + placeholder
+  Upgrade button (dismiss + "coming soon" toast) and a "Not now" that does
+  `router.back()`.
+- **Register** it once in the **root** `Stack` (`src/app/_layout.tsx`), inside the
+  `guard={signedIn && hasOrganization}` group, with
+  `options={{ presentation: "fullScreenModal", headerShown: false }}`. Root-level =
+  reachable from any tab and above the tab bar; **not** tab-specific.
+- **`useSubscriptionGate()`** becomes a hook (no provider): uses `useRouter` +
+  `useEntitlements`; `guard(resource, onAllowed, overrides?)` runs `onAllowed` when
+  allowed, else `router.push({ pathname: "/subscription-gate", params: { resource, ...overrides } })`.
+  Because it's only called at signed-in call sites, `useEntitlements` never runs
+  while signed out (fixes blocker 2).
+- **Call sites** (§Call sites) keep the same `guard("locations"/"items", onAllowed)`
+  usage — only the import path changes.
+
+**Typed routes:** `typedRoutes: true`, so after adding the route file the generated
+`.expo/types/router.d.ts` must be regenerated (via the Expo dev server) before
+`tsc` accepts the new pathname.
