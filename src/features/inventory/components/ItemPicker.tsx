@@ -14,6 +14,7 @@ import { SelectableOption } from "@/components/ui/SelectableOption";
 import { Text } from "@/components/ui/Text";
 import { TextInput } from "@/components/ui/TextInput";
 import { useThemeColors } from "@/hooks/useThemeColors";
+import { useSubscriptionGate } from "@/features/organizations/SubscriptionGateProvider";
 
 import { useItemsQuery } from "../queries";
 import type { Item } from "../types";
@@ -46,6 +47,7 @@ export function ItemPicker({
   const insets = useSafeAreaInsets();
   const sheetRef = useRef<BottomSheetModal>(null);
   const createSheetRef = useRef<CreateItemSheetRef>(null);
+  const { guard } = useSubscriptionGate();
   const [search, setSearch] = useState("");
   const [debounced, setDebounced] = useState("");
 
@@ -96,10 +98,11 @@ export function ItemPicker({
   // so it opens immediately), then close the picker behind it. That leaves a
   // single modal open, so dismissing the create sheet returns straight to the
   // form rather than back through the picker.
-  const openCreate = () => {
-    createSheetRef.current?.present();
-    sheetRef.current?.dismiss();
-  };
+  const openCreate = () =>
+    guard("items", () => {
+      createSheetRef.current?.present();
+      sheetRef.current?.dismiss();
+    });
 
   const handleDismiss = () => {
     setSearch("");

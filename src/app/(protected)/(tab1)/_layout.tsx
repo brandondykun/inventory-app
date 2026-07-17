@@ -1,9 +1,10 @@
-import { Link, Stack } from "expo-router";
+import { Stack, useRouter } from "expo-router";
 import { Plus } from "lucide-react-native";
 import { Pressable } from "react-native";
 
 import { ModalCloseButton } from "@/components/ui/ModalCloseButton";
 import { useThemeColors } from "@/hooks/useThemeColors";
+import { useSubscriptionGate } from "@/features/organizations/SubscriptionGateProvider";
 
 /**
  * Stack for the Inventory tab. Screens pushed here (location detail, create)
@@ -86,20 +87,23 @@ export default function Tab1Layout() {
   );
 }
 
-/** Header action that opens the create-location screen. */
+/** Header action that gate-checks, then opens the create-location screen. */
 function AddLocationButton() {
   const colors = useThemeColors();
+  const router = useRouter();
+  const { guard } = useSubscriptionGate();
 
   return (
-    <Link href="/locations/create" asChild>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Add location"
-        hitSlop={8}
-        className="p-1 active:opacity-60"
-      >
-        <Plus size={24} color={colors.primary} />
-      </Pressable>
-    </Link>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Add location"
+      hitSlop={8}
+      className="p-1 active:opacity-60"
+      onPress={() =>
+        guard("locations", () => router.push("/locations/create"))
+      }
+    >
+      <Plus size={24} color={colors.primary} />
+    </Pressable>
   );
 }
