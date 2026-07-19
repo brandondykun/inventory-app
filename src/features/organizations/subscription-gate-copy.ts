@@ -21,6 +21,14 @@ const DEFAULTS: Record<CountedResource, Pick<GateCopy, "title" | "body">> = {
     title: "Member limit reached",
     body: "You've reached the number of members your plan allows. Upgrade to invite more.",
   },
+  units_of_measure: {
+    title: "Unit-of-measure limit reached",
+    body: "You've reached the number of units of measure your plan allows. Upgrade to add more.",
+  },
+  unit_types: {
+    title: "Unit-type limit reached",
+    body: "You've reached the number of unit types your plan allows. Upgrade to add more.",
+  },
 };
 
 const BUTTON_DEFAULTS = {

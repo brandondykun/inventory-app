@@ -33,11 +33,20 @@ export type SubscriptionStatus =
   | "past_due"
   | "canceled";
 
-/** Resources that carry a limit. `subdivisions` is a per-location cap. */
-export type LimitedResource = "locations" | "items" | "members" | "subdivisions";
+/** Resources with an org-wide usage count. Each has a `usage` entry. */
+export type CountedResource =
+  | "locations"
+  | "items"
+  | "members"
+  | "units_of_measure"
+  | "unit_types";
 
-/** Resources with an org-wide usage count (no `subdivisions`). */
-export type CountedResource = "locations" | "items" | "members";
+/**
+ * Resources that carry a limit. Adds the two limit-only caps that have no
+ * org-wide usage entry: `subdivisions` (per-location) and `items_per_unit`
+ * (per-unit).
+ */
+export type LimitedResource = CountedResource | "subdivisions" | "items_per_unit";
 
 /** The subscribed plan's tier + display name. */
 export interface PlanSummary {
@@ -48,8 +57,9 @@ export interface PlanSummary {
 /**
  * An organization's plan, effective per-resource limits, and current usage.
  * `limits` already fold in per-org overrides — the source of truth, not a fixed
- * plan→limit table. A limit of `null` means unlimited. `usage` has no
- * `subdivisions` key (it's a per-location cap, not an org-wide count).
+ * plan→limit table. A limit of `null` means unlimited. `usage` omits the
+ * limit-only caps (`subdivisions`, `items_per_unit`) — they're per-location /
+ * per-unit caps, not org-wide counts.
  */
 export interface Subscription {
   plan: PlanSummary;

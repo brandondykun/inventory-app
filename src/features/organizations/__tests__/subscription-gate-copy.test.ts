@@ -32,4 +32,15 @@ describe("resolveGateCopy", () => {
     expect(copy.dismissLabel).toBe("Cancel");
     expect(copy.title).toBe("Location limit reached");
   });
+
+  it("returns default copy for the new org-wide resources", () => {
+    const uom = resolveGateCopy("units_of_measure");
+    expect(uom.title).toBe("Unit-of-measure limit reached");
+    expect(uom.body).toContain("units of measure");
+    expect(uom.upgradeLabel).toBe("Upgrade plan");
+
+    const types = resolveGateCopy("unit_types");
+    expect(types.title).toBe("Unit-type limit reached");
+    expect(types.body).toContain("unit types");
+  });
 });
