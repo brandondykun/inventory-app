@@ -34,7 +34,7 @@ export default function ProtectedTabsLayout() {
 
         <NativeTabs.Trigger name="(tab2)">
           <NativeTabs.Trigger.Icon sf="person.2" md="group" />
-          <NativeTabs.Trigger.Label>Team</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Label>Organization</NativeTabs.Trigger.Label>
         </NativeTabs.Trigger>
 
         <NativeTabs.Trigger name="(tab3)">

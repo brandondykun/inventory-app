@@ -3,7 +3,7 @@ import { Stack } from "expo-router";
 import { useThemeColors } from "@/hooks/useThemeColors";
 
 /**
- * Stack for the Team tab. Header colors are set at the navigator level (mirrors
+ * Stack for the Organization tab. Header colors are set at the navigator level (mirrors
  * the Inventory tab and the root Stack) so pushed screens get a themed native
  * header and back button without a first-frame flash.
  */
@@ -21,7 +21,7 @@ export default function Tab2Layout() {
         headerShadowVisible: false,
       }}
     >
-      <Stack.Screen name="index" options={{ title: "Team" }} />
+      <Stack.Screen name="index" options={{ title: "Organization" }} />
     </Stack>
   );
 }
