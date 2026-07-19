@@ -1,6 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { fetchOrganizations, fetchSubscription } from "./api";
+import {
+  fetchAlertSummary,
+  fetchOrganizations,
+  fetchSubscription,
+} from "./api";
 
 /** Feature-namespaced query keys — reads and invalidations share these. */
 export const organizationKeys = {
@@ -10,6 +14,8 @@ export const organizationKeys = {
   // mutation must invalidate this key so member usage stays fresh.
   subscription: (orgId: string) =>
     [...organizationKeys.all, "subscription", orgId] as const,
+  alertSummary: (orgId: string) =>
+    [...organizationKeys.all, "alert-summary", orgId] as const,
 };
 
 /**
@@ -33,6 +39,19 @@ export function useSubscriptionQuery(orgId: string | undefined) {
   return useQuery({
     queryKey: organizationKeys.subscription(orgId ?? ""),
     queryFn: () => fetchSubscription(orgId as string),
+    enabled: !!orgId,
+  });
+}
+
+/**
+ * The active org's alert summary (out-of-stock / below-par / expiring counts).
+ * Idle until `orgId` is known, mirroring `useSubscriptionQuery`. Renders behind
+ * the card's own loading/empty state until the backend endpoint ships.
+ */
+export function useOrgAlertSummaryQuery(orgId: string | undefined) {
+  return useQuery({
+    queryKey: organizationKeys.alertSummary(orgId ?? ""),
+    queryFn: () => fetchAlertSummary(orgId as string),
     enabled: !!orgId,
   });
 }

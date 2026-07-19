@@ -1,6 +1,7 @@
 import { apiClient } from "@/api/client";
 
 import type {
+  AlertSummary,
   CreateOrganizationRequest,
   Organization,
   Paginated,
@@ -32,6 +33,14 @@ export async function fetchSubscription(
 ): Promise<Subscription> {
   const { data } = await apiClient.get<Subscription>(
     `/api/organizations/${orgId}/subscription/`,
+  );
+  return data;
+}
+
+/** Fetch the org-wide alert counts for the dashboard summary card. */
+export async function fetchAlertSummary(orgId: string): Promise<AlertSummary> {
+  const { data } = await apiClient.get<AlertSummary>(
+    `/api/organizations/${orgId}/alerts/summary/`,
   );
   return data;
 }

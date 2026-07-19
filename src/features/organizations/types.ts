@@ -67,3 +67,16 @@ export interface Subscription {
   limits: Record<LimitedResource, number | null>;
   usage: Record<CountedResource, number>;
 }
+
+/**
+ * Org-wide alert counts for the dashboard summary card. Mirrors
+ * `GET /api/organizations/<org_id>/alerts/summary/`. The three category counts
+ * are mutually exclusive on their axes and add up to `total_count`.
+ */
+export interface AlertSummary {
+  out_of_stock_count: number;
+  below_par_count: number;
+  expiring_soon_count: number;
+  total_count: number;
+  locations_affected_count: number;
+}
