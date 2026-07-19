@@ -18,6 +18,8 @@ export function useActiveOrganization(): {
   orgId: string | undefined;
   isPending: boolean;
   isError: boolean;
+  error: unknown;
+  refetch: () => void;
 } {
   const query = useOrganizationsQuery();
   const organization = query.data?.results[0];
@@ -26,6 +28,8 @@ export function useActiveOrganization(): {
     orgId: organization?.id,
     isPending: query.isPending,
     isError: query.isError,
+    error: query.error,
+    refetch: query.refetch,
   };
 }
 

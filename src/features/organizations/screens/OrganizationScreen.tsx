@@ -19,6 +19,8 @@ export function OrganizationScreen() {
     orgId,
     isPending: orgPending,
     isError: orgError,
+    error: orgErrorObj,
+    refetch: refetchOrg,
   } = useActiveOrganization();
   const subscriptionQuery = useSubscriptionQuery(orgId);
   const alertsQuery = useOrgAlertSummaryQuery(orgId);
@@ -30,7 +32,7 @@ export function OrganizationScreen() {
   // Screen-level gate on the org + subscription (the always-present content).
   // The alerts card owns its own loading/error inline, so a missing alerts
   // endpoint never blocks the rest of the screen.
-  if (orgPending || subscriptionQuery.isPending) {
+  if (orgPending || (!!orgId && subscriptionQuery.isPending)) {
     return (
       <>
         <Stack.Screen options={{ title }} />
@@ -42,19 +44,26 @@ export function OrganizationScreen() {
   }
 
   if (orgError || subscriptionQuery.isError || !subscriptionQuery.data) {
+    const message = orgId
+      ? getErrorMessage(subscriptionQuery.error)
+      : getErrorMessage(orgErrorObj);
     return (
       <>
         <Stack.Screen options={{ title }} />
         <View className="flex-1 items-center justify-center gap-3 bg-background px-6">
           <Text tone="muted" className="text-center">
-            {getErrorMessage(subscriptionQuery.error)}
+            {message}
           </Text>
           <Button
             variant="secondary"
             label="Try again"
             onPress={() => {
-              subscriptionQuery.refetch();
-              alertsQuery.refetch();
+              if (!orgId) {
+                refetchOrg();
+              } else {
+                subscriptionQuery.refetch();
+                alertsQuery.refetch();
+              }
             }}
           />
         </View>
