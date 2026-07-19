@@ -15,7 +15,13 @@ import type { CountedResource } from "@/features/organizations/types";
 import { useModalDismiss } from "@/hooks/useModalDismiss";
 import { useThemeColors } from "@/hooks/useThemeColors";
 
-const COUNTED_RESOURCES: CountedResource[] = ["locations", "items", "members"];
+const COUNTED_RESOURCES: CountedResource[] = [
+  "locations",
+  "items",
+  "members",
+  "units_of_measure",
+  "unit_types",
+];
 
 function isCountedResource(
   value: string | undefined,

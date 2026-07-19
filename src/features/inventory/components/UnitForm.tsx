@@ -9,6 +9,7 @@ import { Text } from "@/components/ui/Text";
 import { TextInput } from "@/components/ui/TextInput";
 import { useToast } from "@/components/ui/Toast";
 import { useThemeColors } from "@/hooks/useThemeColors";
+import { useSubscriptionGate } from "@/features/organizations/use-subscription-gate";
 
 import {
   CreateUnitTypeSheet,
@@ -57,6 +58,9 @@ export function UnitForm({
   const NameIcon = level === "top" ? LocationIcon : SubunitIcon;
   const unitTypesQuery = useUnitTypesQuery(orgId, level);
   const unitTypeSheetRef = useRef<CreateUnitTypeSheetRef>(null);
+  const { guard } = useSubscriptionGate();
+  const openCreateType = () =>
+    guard("unit_types", () => unitTypeSheetRef.current?.present());
 
   const { control, handleSubmit, formState, setValue } =
     useForm<CreateLocationInput>({
@@ -104,14 +108,14 @@ export function UnitForm({
                   isPending={unitTypesQuery.isPending && !!orgId}
                   isError={unitTypesQuery.isError}
                   error={formState.errors.unitType?.message}
-                  onCreateType={() => unitTypeSheetRef.current?.present()}
+                  onCreateType={openCreateType}
                 />
               )}
             />
             <Pressable
               accessibilityRole="button"
               hitSlop={4}
-              onPress={() => unitTypeSheetRef.current?.present()}
+              onPress={openCreateType}
               className="self-start active:opacity-70"
             >
               <Text variant="bodySmall" tone="muted">

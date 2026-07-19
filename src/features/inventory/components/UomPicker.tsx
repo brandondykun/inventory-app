@@ -5,6 +5,7 @@ import { BottomSheet, type BottomSheetRef } from "@/components/ui/BottomSheet";
 import { SelectableOption } from "@/components/ui/SelectableOption";
 import { Text } from "@/components/ui/Text";
 import { useThemeColors } from "@/hooks/useThemeColors";
+import { useSubscriptionGate } from "@/features/organizations/use-subscription-gate";
 import { useRef } from "react";
 
 import type { UnitOfMeasure } from "../types";
@@ -31,6 +32,7 @@ export function UomPicker({
   error,
 }: UomPickerProps) {
   const colors = useThemeColors();
+  const { guard } = useSubscriptionGate();
   const sheetRef = useRef<BottomSheetRef>(null);
   const createSheetRef = useRef<CreateUomSheetRef>(null);
 
@@ -54,10 +56,11 @@ export function UomPicker({
   // so it opens immediately), then close the picker behind it. That leaves a
   // single modal open, so dismissing the create sheet returns straight to the
   // form rather than back through the picker.
-  const openCreate = () => {
-    createSheetRef.current?.present();
-    sheetRef.current?.dismiss();
-  };
+  const openCreate = () =>
+    guard("units_of_measure", () => {
+      createSheetRef.current?.present();
+      sheetRef.current?.dismiss();
+    });
 
   const label = selected
     ? selected.abbreviation
