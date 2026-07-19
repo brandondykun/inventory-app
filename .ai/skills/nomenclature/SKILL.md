@@ -60,6 +60,10 @@ import { ItemIcon } from "@/components/icons";
 | Expiring soon | `ExpiringIcon` | `Clock` |
 | At par (healthy) | `AtParIcon` | `CircleCheck` |
 | No items (empty location) | `NoItemsIcon` | `TagX` (shared with remove-item) |
+| Team members | `MembersIcon` | `Users` |
+| Plan / billing | `PlanIcon` | `Award` |
+| Unit type | `UnitTypeIcon` | `Shapes` |
+| Unit of measure | `UnitOfMeasureIcon` | `Ruler` |
 
 ## Rules
 

@@ -17,6 +17,7 @@
 import { type ComponentType } from "react";
 
 import {
+  Award,
   CircleCheck,
   ClipboardList,
   Clock,
@@ -25,10 +26,13 @@ import {
   FolderPlus,
   MapPin,
   NotebookText,
+  Ruler,
+  Shapes,
   Tag,
   TagPlus,
   TagX,
   TrendingDown,
+  Users,
 } from "lucide-react-native";
 
 /**
@@ -71,3 +75,9 @@ export const BelowParIcon: AppIcon = TrendingDown; // softer: under par target
 export const ExpiringIcon: AppIcon = Clock;
 export const AtParIcon: AppIcon = CircleCheck;
 export const NoItemsIcon: AppIcon = TagX;
+
+// Organization / plan management
+export const MembersIcon: AppIcon = Users;
+export const PlanIcon: AppIcon = Award;
+export const UnitTypeIcon: AppIcon = Shapes; // matches the unit-type creation UI
+export const UnitOfMeasureIcon: AppIcon = Ruler;
