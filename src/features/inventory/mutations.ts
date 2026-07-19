@@ -88,6 +88,10 @@ export function useCreateUnitTypeMutation(orgId: string | undefined) {
       queryClient.invalidateQueries({
         queryKey: [...inventoryKeys.all, "unit-types", orgId ?? ""],
       });
+      // A new unit type moves org-wide usage — refetch the entitlements gate.
+      queryClient.invalidateQueries({
+        queryKey: organizationKeys.subscription(orgId ?? ""),
+      });
     },
   });
 }
@@ -133,6 +137,10 @@ export function useCreateUnitOfMeasureMutation(orgId: string | undefined) {
           : prev,
       );
       queryClient.invalidateQueries({ queryKey: key });
+      // A new unit of measure moves org-wide usage — refetch the entitlements gate.
+      queryClient.invalidateQueries({
+        queryKey: organizationKeys.subscription(orgId ?? ""),
+      });
     },
   });
 }
