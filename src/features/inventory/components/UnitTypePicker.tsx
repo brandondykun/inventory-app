@@ -1,16 +1,20 @@
-import { Boxes, ChevronDown, Plus } from "lucide-react-native";
+import { ChevronDown, Plus } from "lucide-react-native";
 import { useRef } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 
+import { UnitTypeIcon } from "@/components/icons";
 import { BottomSheet, type BottomSheetRef } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
 import { SelectableOption } from "@/components/ui/SelectableOption";
 import { Text } from "@/components/ui/Text";
 import { useThemeColors } from "@/hooks/useThemeColors";
 
-import type { UnitType } from "../types";
+import type { UnitLevel, UnitType } from "../types";
 
 export interface UnitTypePickerProps {
+  /** The unit level being created — drives the noun ("unit type" for top-level
+   *  locations vs. "sub-unit type" for subdivisions). */
+  level: UnitLevel;
   /** Selected `UnitType` UUID, or "" when nothing is chosen yet. */
   value: string;
   onChange: (unitTypeId: string) => void;
@@ -34,6 +38,7 @@ export interface UnitTypePickerProps {
  * Laid out so a future "+ add unit type" button can sit beside the field.
  */
 export function UnitTypePicker({
+  level,
   value,
   onChange,
   unitTypes,
@@ -43,6 +48,11 @@ export function UnitTypePicker({
   onCreateType,
 }: UnitTypePickerProps) {
   const colors = useThemeColors();
+  // Noun for this level: sub-unit types name subdivisions; top-level types name
+  // locations. `Noun`/`nounPlural` are capitalization/pluralization variants.
+  const noun = level === "sub" ? "sub-unit type" : "unit type";
+  const Noun = level === "sub" ? "Sub-unit type" : "Unit type";
+  const nounPlural = `${noun}s`;
   const sheetRef = useRef<BottomSheetRef>(null);
   // Set when the user taps "Create new unit type" so we can hand off to the
   // create sheet only after this one has finished closing.
@@ -74,14 +84,14 @@ export function UnitTypePicker({
   return (
     <View className="gap-1.5">
       <Text variant="label" tone="muted">
-        Unit type
+        {Noun}
       </Text>
 
       {/* Row so a future "+ add unit type" action can sit beside the field. */}
       <View className="flex-row items-center gap-2">
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Select unit type"
+          accessibilityLabel={`Select ${noun}`}
           disabled={disabled}
           onPress={() => sheetRef.current?.present()}
           className={`h-12 flex-1 flex-row items-center rounded-brand-input border bg-surface px-4 ${stateClass} ${
@@ -92,12 +102,12 @@ export function UnitTypePicker({
             <View className="flex-1 flex-row items-center gap-2">
               <ActivityIndicator size="small" color={colors.textMuted} />
               <Text tone="muted" className="flex-1">
-                Loading unit types…
+                Loading {nounPlural}…
               </Text>
             </View>
           ) : isError ? (
             <Text tone="error" className="flex-1" numberOfLines={1}>
-              Couldn&apos;t load unit types
+              Couldn&apos;t load {nounPlural}
             </Text>
           ) : selected ? (
             <Text className="flex-1" numberOfLines={1}>
@@ -105,7 +115,7 @@ export function UnitTypePicker({
             </Text>
           ) : (
             <Text tone="muted" className="flex-1">
-              Select a unit type
+              Select a {noun}
             </Text>
           )}
           <ChevronDown size={20} color={colors.textMuted} />
@@ -120,7 +130,7 @@ export function UnitTypePicker({
 
       <BottomSheet ref={sheetRef} onDismiss={handleDismiss}>
         <Text variant="h3" className="mb-4">
-          Select a unit type
+          Select a {noun}
         </Text>
         <View className="mb-4 gap-2">
           {unitTypes.map((type) => (
@@ -130,12 +140,12 @@ export function UnitTypePicker({
               onPress={() => select(type.id)}
               title={type.name}
               description={type.description || undefined}
-              icon={<Boxes size={20} color={colors.primary} />}
+              icon={<UnitTypeIcon size={20} color={colors.primary} />}
             />
           ))}
         </View>
         <Button
-          label="Create new unit type"
+          label={`Create new ${noun}`}
           variant="tonal"
           icon={<Plus size={18} color={colors.textMain} />}
           onPress={requestCreateType}

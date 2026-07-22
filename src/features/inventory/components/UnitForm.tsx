@@ -56,6 +56,9 @@ export function UnitForm({
   // Name-field icon tracks the unit level: a location pin for top-level units,
   // the subunit folder for subdivisions.
   const NameIcon = level === "top" ? LocationIcon : SubunitIcon;
+  // Noun for the picked type: "sub-unit type" for subdivisions, "unit type" for
+  // top-level locations.
+  const noun = level === "sub" ? "sub-unit type" : "unit type";
   const unitTypesQuery = useUnitTypesQuery(orgId, level);
   const unitTypeSheetRef = useRef<CreateUnitTypeSheetRef>(null);
   const { guard } = useSubscriptionGate();
@@ -102,6 +105,7 @@ export function UnitForm({
               name="unitType"
               render={({ field: { onChange, value } }) => (
                 <UnitTypePicker
+                  level={level}
                   value={value}
                   onChange={onChange}
                   unitTypes={unitTypesQuery.data?.results ?? []}
@@ -119,7 +123,7 @@ export function UnitForm({
               className="self-start active:opacity-70"
             >
               <Text variant="bodySmall" tone="muted">
-                Don&apos;t see the unit type you need?{" "}
+                Don&apos;t see the {noun} you need?{" "}
                 <Text
                   variant="bodySmall"
                   tone="primary"

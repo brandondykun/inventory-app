@@ -18,6 +18,7 @@ import { type ComponentType } from "react";
 
 import {
   Award,
+  Box,
   CircleCheck,
   ClipboardList,
   Clock,
@@ -27,7 +28,6 @@ import {
   MapPin,
   NotebookText,
   Ruler,
-  Shapes,
   Tag,
   TagPlus,
   TagX,
@@ -79,5 +79,5 @@ export const NoItemsIcon: AppIcon = TagX;
 // Organization / plan management
 export const MembersIcon: AppIcon = Users;
 export const PlanIcon: AppIcon = Award;
-export const UnitTypeIcon: AppIcon = Shapes; // matches the unit-type creation UI
+export const UnitTypeIcon: AppIcon = Box;
 export const UnitOfMeasureIcon: AppIcon = Ruler;

@@ -1,9 +1,10 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Shapes, X } from "lucide-react-native";
+import { X } from "lucide-react-native";
 import { useImperativeHandle, useRef, type Ref } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { Pressable, View } from "react-native";
 
+import { UnitTypeIcon } from "@/components/icons";
 import { BottomSheet, type BottomSheetRef } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
 import { Callout } from "@/components/ui/Callout";
@@ -46,6 +47,10 @@ export function CreateUnitTypeSheet({
   onCreated,
 }: CreateUnitTypeSheetProps) {
   const colors = useThemeColors();
+  // Noun for this level: "sub-unit type" names a subdivision, "unit type" names
+  // a top-level location. `Noun` is the sentence-start capitalization.
+  const noun = level === "sub" ? "sub-unit type" : "unit type";
+  const Noun = level === "sub" ? "Sub-unit type" : "Unit type";
   const sheetRef = useRef<BottomSheetRef>(null);
   const createMutation = useCreateUnitTypeMutation(orgId);
   // Holds the created type between submit-success and the close animation
@@ -106,7 +111,7 @@ export function CreateUnitTypeSheet({
       <View className="gap-4">
         <View className="flex-row items-start justify-between gap-3">
           <View className="flex-1 gap-1">
-            <Text variant="h3">Create unit type</Text>
+            <Text variant="h3">Create {noun}</Text>
             <Text variant="bodySmall" tone="muted">
               {level === "top"
                 ? "This type will be available for top-level locations."
@@ -130,8 +135,8 @@ export function CreateUnitTypeSheet({
           render={({ field: { onChange, onBlur, value } }) => (
             <TextInput
               bottomSheet
-              label="Unit type name"
-              icon={<Shapes size={18} color={colors.textMuted} />}
+              label={`${Noun} name`}
+              icon={<UnitTypeIcon size={18} color={colors.textMuted} />}
               value={value}
               onChangeText={onChange}
               onBlur={onBlur}
@@ -164,7 +169,7 @@ export function CreateUnitTypeSheet({
 
         {/* Ownership note (matches the mockup): types are org-wide. */}
         <Callout>
-          This unit type will be available to all members in your organization.
+          This {noun} will be available to all members in your organization.
         </Callout>
 
         {createMutation.isError ? (
@@ -174,7 +179,7 @@ export function CreateUnitTypeSheet({
         ) : null}
 
         <Button
-          label="Add unit type"
+          label={`Add ${noun}`}
           onPress={submit}
           loading={createMutation.isPending}
           disabled={!formState.isValid || !orgId}

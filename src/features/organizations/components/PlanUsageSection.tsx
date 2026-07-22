@@ -19,6 +19,8 @@ import { PlanUsageRow } from "./PlanUsageRow";
 interface PlanUsageSectionProps {
   subscription: Subscription;
   onManageMembers: () => void;
+  onManageLocations: () => void;
+  onManageItems: () => void;
   onManageUnitTypes: () => void;
   onManageUnitsOfMeasure: () => void;
 }
@@ -32,9 +34,9 @@ interface RowConfig {
 
 const ROWS: RowConfig[] = [
   { resource: "members", label: "Team members", subtitle: "Tap to manage", Icon: MembersIcon },
-  { resource: "locations", label: "Locations", subtitle: "Included in plan", Icon: LocationIcon },
-  { resource: "items", label: "Items", subtitle: "Included in plan", Icon: ItemIcon },
-  { resource: "unit_types", label: "Unit types", subtitle: "Tap to manage", Icon: UnitTypeIcon },
+  { resource: "locations", label: "Locations", subtitle: "Tap to manage", Icon: LocationIcon },
+  { resource: "items", label: "Items", subtitle: "Tap to manage", Icon: ItemIcon },
+  { resource: "unit_types", label: "Sub-unit types", subtitle: "Tap to manage", Icon: UnitTypeIcon },
   { resource: "units_of_measure", label: "Units of measure", subtitle: "Tap to manage", Icon: UnitOfMeasureIcon },
 ];
 
@@ -42,6 +44,8 @@ const ROWS: RowConfig[] = [
 export function PlanUsageSection({
   subscription,
   onManageMembers,
+  onManageLocations,
+  onManageItems,
   onManageUnitTypes,
   onManageUnitsOfMeasure,
 }: PlanUsageSectionProps) {
@@ -49,6 +53,8 @@ export function PlanUsageSection({
 
   const onPressByResource: Partial<Record<CountedResource, () => void>> = {
     members: onManageMembers,
+    locations: onManageLocations,
+    items: onManageItems,
     unit_types: onManageUnitTypes,
     units_of_measure: onManageUnitsOfMeasure,
   };

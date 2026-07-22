@@ -26,8 +26,8 @@ const DEFAULTS: Record<CountedResource, Pick<GateCopy, "title" | "body">> = {
     body: "You've reached the number of units of measure your plan allows. Upgrade to add more.",
   },
   unit_types: {
-    title: "Unit-type limit reached",
-    body: "You've reached the number of unit types your plan allows. Upgrade to add more.",
+    title: "Sub-unit-type limit reached",
+    body: "You've reached the number of sub-unit types your plan allows. Upgrade to add more.",
   },
 };
 

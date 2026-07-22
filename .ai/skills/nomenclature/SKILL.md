@@ -62,7 +62,7 @@ import { ItemIcon } from "@/components/icons";
 | No items (empty location) | `NoItemsIcon` | `TagX` (shared with remove-item) |
 | Team members | `MembersIcon` | `Users` |
 | Plan / billing | `PlanIcon` | `Award` |
-| Unit type | `UnitTypeIcon` | `Shapes` |
+| Sub-unit type | `UnitTypeIcon` | `Box` |
 | Unit of measure | `UnitOfMeasureIcon` | `Ruler` |
 
 ## Rules

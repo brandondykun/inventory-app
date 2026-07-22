@@ -6,7 +6,7 @@ import { z } from "zod";
  * optional and stripped when empty before the request.
  */
 export const createLocationSchema = z.object({
-  unitType: z.string().min(1, "Select a unit type"),
+  unitType: z.string().min(1, "Make a selection"),
   name: z.string().trim().min(1, "Name is required").max(255),
   description: z.string().trim().max(1000).optional(),
 });
@@ -19,7 +19,7 @@ export type CreateLocationInput = z.infer<typeof createLocationSchema>;
  * optional and stripped when empty before the request.
  */
 export const createUnitTypeSchema = z.object({
-  name: z.string().trim().min(1, "Unit type name is required").max(100),
+  name: z.string().trim().min(1, "Name is required").max(100),
   description: z.string().trim().max(1000).optional(),
 });
 

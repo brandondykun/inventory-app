@@ -94,6 +94,8 @@ export function OrganizationScreen() {
           <PlanUsageSection
             subscription={subscription}
             onManageMembers={() => router.push("/members")}
+            onManageLocations={() => router.push("/location-manager")}
+            onManageItems={() => router.push("/item-catalog")}
             onManageUnitTypes={() => router.push("/unit-types")}
             onManageUnitsOfMeasure={() => router.push("/units-of-measure")}
           />
