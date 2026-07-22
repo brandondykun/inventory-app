@@ -67,3 +67,38 @@ export function getErrorMessage(error: unknown): string {
   if (error instanceof Error) return error.message;
   return "Something went wrong.";
 }
+
+/**
+ * Extract DRF serializer field errors (`{ field: ["msg"], ... }`) from a 400,
+ * honoring the `{ error: { status_code, detail } }` envelope. Returns `{}` for
+ * non-400s and for bodies that are a bare message (`{ detail: "…" }`) rather than
+ * a field map, so callers can map the result straight onto form inputs. Each
+ * field resolves to its first message; `non_field_errors` is included under that
+ * key for the caller to surface as a general error.
+ */
+export function getFieldErrors(error: unknown): Record<string, string> {
+  if (!isAxiosError(error) || error.response?.status !== 400) return {};
+
+  const raw = error.response.data;
+  const envelope =
+    raw &&
+    typeof raw === "object" &&
+    "error" in raw &&
+    typeof (raw as { error?: unknown }).error === "object" &&
+    (raw as { error: unknown }).error !== null &&
+    "detail" in (raw as { error: object }).error
+      ? (raw as { error: { detail?: unknown } }).error
+      : null;
+  const data = envelope ? envelope.detail : raw;
+
+  if (!data || typeof data !== "object") return {};
+  // A bare `{ detail: "…" }` is a message, not a field map.
+  if (typeof (data as Record<string, unknown>).detail === "string") return {};
+
+  const out: Record<string, string> = {};
+  for (const [key, val] of Object.entries(data as Record<string, unknown>)) {
+    if (Array.isArray(val) && typeof val[0] === "string") out[key] = val[0];
+    else if (typeof val === "string") out[key] = val;
+  }
+  return out;
+}

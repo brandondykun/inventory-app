@@ -1,4 +1,9 @@
-import { stockAdjustmentSchema, createItemSchema, createUomSchema } from "../schemas";
+import {
+  stockAdjustmentSchema,
+  createItemSchema,
+  createUomSchema,
+  editItemSchema,
+} from "../schemas";
 
 const base = {
   item: "item-1",
@@ -77,5 +82,55 @@ describe("createUomSchema", () => {
 
   it("rejects an empty name", () => {
     expect(createUomSchema.safeParse({ name: "" }).success).toBe(false);
+  });
+});
+
+const editBase = {
+  name: "Gauze 4x4",
+  sku: "",
+  description: "",
+  defaultUom: "",
+  tracksExpiration: false,
+  expirationWarningDays: "",
+};
+
+describe("editItemSchema", () => {
+  it("accepts a minimal valid item (name only)", () => {
+    expect(editItemSchema.safeParse(editBase).success).toBe(true);
+  });
+
+  it("requires a non-empty name", () => {
+    const result = editItemSchema.safeParse({ ...editBase, name: "  " });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues[0].path).toEqual(["name"]);
+    }
+  });
+
+  it("accepts a blank expiration warning (falls back to the org default)", () => {
+    const result = editItemSchema.safeParse({
+      ...editBase,
+      tracksExpiration: true,
+      expirationWarningDays: "",
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it("rejects a negative or non-integer expiration warning", () => {
+    expect(
+      editItemSchema.safeParse({ ...editBase, expirationWarningDays: "-1" })
+        .success,
+    ).toBe(false);
+    expect(
+      editItemSchema.safeParse({ ...editBase, expirationWarningDays: "3.5" })
+        .success,
+    ).toBe(false);
+  });
+
+  it("accepts a non-negative integer expiration warning", () => {
+    expect(
+      editItemSchema.safeParse({ ...editBase, expirationWarningDays: "30" })
+        .success,
+    ).toBe(true);
   });
 });

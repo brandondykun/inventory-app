@@ -174,6 +174,21 @@ export interface CreateItemRequest {
   default_unit_of_measure?: string; // omitted when none chosen
 }
 
+/**
+ * Partial payload for editing a catalog item (PATCH — only changed fields are
+ * sent). Blank optionals are sent as their cleared wire form: `null` for the
+ * default unit and for `expiration_warning_days` (null = fall back to the org
+ * default). `sku`/`description` may be "".
+ */
+export interface UpdateItemRequest {
+  name?: string;
+  sku?: string;
+  description?: string;
+  default_unit_of_measure?: string | null;
+  tracks_expiration?: boolean;
+  expiration_warning_days?: number | null;
+}
+
 /** Payload for creating a unit of measure. */
 export interface CreateUnitOfMeasureRequest {
   name: string;

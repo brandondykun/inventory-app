@@ -117,3 +117,29 @@ export const parLineSchema = z
   });
 
 export type ParLineInput = z.infer<typeof parLineSchema>;
+
+/**
+ * Edit-item form (the Catalog's full item editor). Exposes the "core + expiry
+ * warning" field set: name (required), sku/description (optional, "" allowed and
+ * meaningful — it clears the field server-side), a default unit of measure (a
+ * `UnitOfMeasure` UUID, or "" for none), tracks-expiration, and — surfaced only
+ * when expiration is tracked — a warning-days lead time. `expirationWarningDays`
+ * is a string: "" means "use the org default" (sent as null); otherwise it must
+ * be a non-negative whole number.
+ */
+export const editItemSchema = z.object({
+  name: z.string().trim().min(1, "Item name is required").max(255),
+  sku: z.string().trim().max(100),
+  description: z.string().trim().max(1000),
+  defaultUom: z.string(), // UUID or ""
+  tracksExpiration: z.boolean(),
+  expirationWarningDays: z
+    .string()
+    .trim()
+    .refine(
+      (v) => v === "" || /^\d+$/.test(v),
+      "Enter a whole number of days (0 or more)",
+    ),
+});
+
+export type EditItemInput = z.infer<typeof editItemSchema>;
