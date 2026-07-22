@@ -1120,7 +1120,7 @@ import { SelectableOption } from "@/components/ui/SelectableOption";
 import { Switch } from "@/components/ui/Switch";
 import { Text } from "@/components/ui/Text";
 import { TextInput } from "@/components/ui/TextInput";
-import { useToast } from "@/components/ui/Toast";
+import { ModalToastOutlet, useToast } from "@/components/ui/Toast";
 import { useModalDismiss } from "@/hooks/useModalDismiss";
 import { useThemeColors } from "@/hooks/useThemeColors";
 import { getErrorMessage, getFieldErrors } from "@/lib/api-error";
@@ -1478,6 +1478,13 @@ export function EditItemScreen() {
           </View>
         </ScrollView>
       )}
+
+      {/* Presented as a native full-screen modal (see the tab2 layout). This
+          outlet makes save/delete toasts surface ABOVE the modal instead of
+          behind it — every toast-using fullScreenModal in this repo renders one
+          (e.g. ItemDetailScreen, CreateParTemplateScreen). Placed at the root so
+          it covers the loading / error / form branches alike. */}
+      <ModalToastOutlet />
     </View>
   );
 }
