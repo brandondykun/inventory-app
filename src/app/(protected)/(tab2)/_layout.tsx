@@ -1,5 +1,6 @@
 import { Stack } from "expo-router";
 
+import { ModalCloseButton } from "@/components/ui/ModalCloseButton";
 import { useThemeColors } from "@/hooks/useThemeColors";
 
 /**
@@ -22,6 +23,18 @@ export default function Tab2Layout() {
       }}
     >
       <Stack.Screen name="index" options={{ title: "Organization" }} />
+      <Stack.Screen
+        name="item-catalog/[itemId]"
+        // fullScreenModal (not the pageSheet "modal"): matches the item screen in
+        // the Inventory tab and avoids the pageSheet swipe-dismiss fighting inner
+        // scrolling. The close (X) lives here so it covers every render branch
+        // (loading / error / form); the screen owns the "Save" headerRight.
+        options={{
+          title: "Edit item",
+          presentation: "fullScreenModal",
+          headerLeft: () => <ModalCloseButton />,
+        }}
+      />
     </Stack>
   );
 }
