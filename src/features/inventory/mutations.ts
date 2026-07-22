@@ -10,7 +10,9 @@ import {
   createStockAdjustment,
   createUnitOfMeasure,
   createUnitType,
+  deleteItem,
   deleteParLine,
+  updateItem,
   updateParLine,
 } from "./api";
 import { inventoryKeys } from "./queries";
@@ -23,6 +25,7 @@ import type {
   CreateUnitTypeRequest,
   UnitOfMeasure,
   UnitType,
+  UpdateItemRequest,
   UpdateParLineRequest,
 } from "./types";
 
@@ -241,5 +244,55 @@ function invalidateParTemplate(
   });
   queryClient.invalidateQueries({
     queryKey: [...inventoryKeys.all, "overview", orgId ?? ""],
+  });
+}
+
+/**
+ * Edit a catalog item (PATCH). On success, write the returned item into its
+ * detail cache and invalidate every item-search list (all search terms, by
+ * prefix) so the Catalog reflects the change. Editing doesn't move the org-wide
+ * item count, so the subscription gate is left alone. Idle until an org id is
+ * known.
+ */
+export function useUpdateItemMutation(orgId: string | undefined) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      itemId,
+      payload,
+    }: {
+      itemId: string;
+      payload: UpdateItemRequest;
+    }) => updateItem(orgId as string, itemId, payload),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(
+        inventoryKeys.item(orgId ?? "", updated.id),
+        updated,
+      );
+      queryClient.invalidateQueries({
+        queryKey: [...inventoryKeys.all, "items", orgId ?? ""],
+      });
+    },
+  });
+}
+
+/**
+ * Delete a catalog item (DELETE). On success invalidate the item-search lists so
+ * it drops out of the Catalog, and the subscription (the org-wide item count
+ * falls). A 409 — the item is still referenced — is thrown for the caller to
+ * surface; it never reaches here. Idle until an org id is known.
+ */
+export function useDeleteItemMutation(orgId: string | undefined) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (itemId: string) => deleteItem(orgId as string, itemId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: [...inventoryKeys.all, "items", orgId ?? ""],
+      });
+      queryClient.invalidateQueries({
+        queryKey: organizationKeys.subscription(orgId ?? ""),
+      });
+    },
   });
 }

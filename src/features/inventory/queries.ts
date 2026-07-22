@@ -1,7 +1,15 @@
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import {
+  useInfiniteQuery,
+  useQuery,
+  useQueryClient,
+  type InfiniteData,
+} from "@tanstack/react-query";
+
+import type { Paginated } from "@/features/organizations/types";
 
 import {
   fetchInventoryUnits,
+  fetchItem,
   fetchItemAdjustments,
   fetchItemStockLots,
   fetchItems,
@@ -10,7 +18,7 @@ import {
   fetchUnitTypes,
   fetchUnitsOfMeasure,
 } from "./api";
-import type { UnitLevel } from "./types";
+import type { Item, UnitLevel } from "./types";
 
 /** Feature-namespaced query keys — reads and invalidations share these. */
 export const inventoryKeys = {
@@ -22,6 +30,8 @@ export const inventoryKeys = {
     [...inventoryKeys.all, "overview", orgId, unitId] as const,
   items: (orgId: string, search: string) =>
     [...inventoryKeys.all, "items", orgId, search] as const,
+  item: (orgId: string, itemId: string) =>
+    [...inventoryKeys.all, "item", orgId, itemId] as const,
   unitsOfMeasure: (orgId: string) =>
     [...inventoryKeys.all, "units-of-measure", orgId] as const,
   unitParTemplate: (orgId: string, unitId: string) =>
@@ -151,5 +161,35 @@ export function useUnitParTemplateQuery(
     queryKey: inventoryKeys.unitParTemplate(orgId ?? "", unitId ?? ""),
     queryFn: () => fetchUnitParTemplate(orgId as string, unitId as string),
     enabled: !!orgId && !!unitId,
+  });
+}
+
+/**
+ * One catalog item by id — the edit screen's source of truth. `initialData` is
+ * seeded from any items-list page already in the cache (across every search
+ * term) so the edit form paints instantly; the detail fetch then reconciles.
+ * Idle until both an org id and an item id are known.
+ */
+export function useItemQuery(
+  orgId: string | undefined,
+  itemId: string | undefined,
+) {
+  const queryClient = useQueryClient();
+  return useQuery({
+    queryKey: inventoryKeys.item(orgId ?? "", itemId ?? ""),
+    queryFn: () => fetchItem(orgId as string, itemId as string),
+    enabled: !!orgId && !!itemId,
+    initialData: () => {
+      const lists = queryClient.getQueriesData<InfiniteData<Paginated<Item>>>({
+        queryKey: [...inventoryKeys.all, "items", orgId ?? ""],
+      });
+      for (const [, data] of lists) {
+        const found = data?.pages
+          .flatMap((page) => page.results)
+          .find((candidate) => candidate.id === itemId);
+        if (found) return found;
+      }
+      return undefined;
+    },
   });
 }

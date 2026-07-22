@@ -20,6 +20,7 @@ import type {
   UnitOfMeasure,
   UnitOverview,
   UnitType,
+  UpdateItemRequest,
   UpdateParLineRequest,
 } from "./types";
 
@@ -142,6 +143,39 @@ export async function createItem(
     payload,
   );
   return data;
+}
+
+/** One catalog item by id (GET detail) — the edit screen's source of truth. */
+export async function fetchItem(orgId: string, itemId: string): Promise<Item> {
+  const { data } = await apiClient.get<Item>(
+    `/api/organizations/${orgId}/items/${itemId}/`,
+  );
+  return data;
+}
+
+/** Edit a catalog item (PATCH — send only changed fields). Returns the item. */
+export async function updateItem(
+  orgId: string,
+  itemId: string,
+  payload: UpdateItemRequest,
+): Promise<Item> {
+  const { data } = await apiClient.patch<Item>(
+    `/api/organizations/${orgId}/items/${itemId}/`,
+    payload,
+  );
+  return data;
+}
+
+/**
+ * Delete a catalog item (DELETE → 204). Throws on 409 when the item is still
+ * referenced by other records (par lines, stock); the caller surfaces that
+ * detail and asks the user to remove the references first.
+ */
+export async function deleteItem(
+  orgId: string,
+  itemId: string,
+): Promise<void> {
+  await apiClient.delete(`/api/organizations/${orgId}/items/${itemId}/`);
 }
 
 /** An organization's units of measure (few per org — a single large page). */
