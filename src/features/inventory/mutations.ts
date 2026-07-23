@@ -10,6 +10,7 @@ import {
   createStockAdjustment,
   createUnitOfMeasure,
   createUnitType,
+  deleteInventoryUnit,
   deleteItem,
   deleteParLine,
   updateItem,
@@ -54,6 +55,36 @@ export function useCreateInventoryUnitMutation(orgId: string | undefined) {
       } else {
         // A top-level unit is a "location" — it moves org-wide usage, so the
         // entitlements gate must refetch. Subdivisions have no org-wide count.
+        queryClient.invalidateQueries({
+          queryKey: organizationKeys.subscription(orgId ?? ""),
+        });
+      }
+    },
+  });
+}
+
+/**
+ * Delete an inventory unit ("location" or subdivision). The server cascades the
+ * delete (sub-units, par template/lines, stock, adjustments, submissions,
+ * alerts). On success, refresh the list; if the unit had a parent, refresh that
+ * parent's detail (its child cards + subtree counts change). A deleted
+ * top-level location moves org-wide usage, so refetch the entitlements gate —
+ * mirroring `useCreateInventoryUnitMutation`. Idle until an org id is known.
+ */
+export function useDeleteInventoryUnitMutation(orgId: string | undefined) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ unitId }: { unitId: string; parent: string | null }) =>
+      deleteInventoryUnit(orgId as string, unitId),
+    onSuccess: (_data, { parent }) => {
+      queryClient.invalidateQueries({
+        queryKey: inventoryKeys.units(orgId ?? ""),
+      });
+      if (parent) {
+        queryClient.invalidateQueries({
+          queryKey: inventoryKeys.overview(orgId ?? "", parent),
+        });
+      } else {
         queryClient.invalidateQueries({
           queryKey: organizationKeys.subscription(orgId ?? ""),
         });
