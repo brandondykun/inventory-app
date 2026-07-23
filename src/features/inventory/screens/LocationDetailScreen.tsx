@@ -1,16 +1,18 @@
 import { FlashList } from "@shopify/flash-list";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { Plus, X } from "lucide-react-native";
-import { useMemo, useState } from "react";
-import { ActivityIndicator, ScrollView, View } from "react-native";
+import { useMemo, useRef, useState } from "react";
+import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 import { FAB } from "react-native-paper";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
   AddItemIcon,
   AddSubunitIcon,
+  OverflowMenuIcon,
   ParTemplateIcon,
 } from "@/components/icons";
+import { type BottomSheetRef } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { useActiveOrganization } from "@/features/organizations/hooks";
@@ -19,6 +21,7 @@ import { getErrorMessage } from "@/lib/api-error";
 
 import { ItemRow } from "../components/ItemRow";
 import { KitRow } from "../components/KitRow";
+import { LocationActionsSheet } from "../components/LocationActionsSheet";
 import { LocationDetailEmpty } from "../components/LocationDetailEmpty";
 import { LocationDetailHeader } from "../components/LocationDetailHeader";
 import { SubUnitCard } from "../components/SubUnitCard";
@@ -79,6 +82,7 @@ export function LocationDetailScreen() {
   const overviewQuery = useUnitOverviewQuery(orgId, id);
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const [fabOpen, setFabOpen] = useState(false);
+  const actionsSheetRef = useRef<BottomSheetRef>(null);
 
   const overview = overviewQuery.data;
   const rows = useMemo(
@@ -126,7 +130,26 @@ export function LocationDetailScreen() {
 
   return (
     <View className="flex-1 bg-background">
-      <Stack.Screen options={{ title: overview?.name ?? "Location" }} />
+      <Stack.Screen
+        options={{
+          title: overview?.name ?? "Location",
+          // Only actionable once the location has loaded — there is nothing to
+          // delete before `overview` resolves.
+          headerRight: overview
+            ? () => (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Location options"
+                  hitSlop={8}
+                  onPress={() => actionsSheetRef.current?.present()}
+                  className="px-2 py-1 active:opacity-60"
+                >
+                  <OverflowMenuIcon size={24} color={colors.textMain} />
+                </Pressable>
+              )
+            : undefined,
+        }}
+      />
 
       {overviewQuery.isPending ? (
         <View className="flex-1 items-center justify-center">
@@ -307,6 +330,19 @@ export function LocationDetailScreen() {
           },
         ]}
       />
+
+      {overview ? (
+        <LocationActionsSheet
+          ref={actionsSheetRef}
+          orgId={orgId}
+          unitId={id}
+          parent={overview.parent}
+          onDeleted={() => {
+            actionsSheetRef.current?.dismiss();
+            router.back();
+          }}
+        />
+      ) : null}
     </View>
   );
 }
