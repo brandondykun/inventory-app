@@ -1,6 +1,6 @@
 import { Trash2 } from "lucide-react-native";
 import { useState, type Ref } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 
 import { BottomSheet, type BottomSheetRef } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
@@ -90,20 +90,15 @@ export function LocationActionsSheet({
           </View>
         </View>
       ) : (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Delete location"
+        <Button
+          label="Delete location"
+          variant="danger"
+          icon={<Trash2 size={18} color={colors.error} />}
           onPress={() => {
             setError(null);
             setConfirming(true);
           }}
-          className="flex-row items-center gap-3 rounded-brand-card py-3 active:opacity-60"
-        >
-          <Trash2 size={20} color={colors.error} />
-          <Text className="font-semibold" style={{ color: colors.error }}>
-            Delete location
-          </Text>
-        </Pressable>
+        />
       )}
     </BottomSheet>
   );
