@@ -9,10 +9,10 @@ import { AddItemIcon } from "@/components/icons";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { TextInput } from "@/components/ui/TextInput";
-import { useThemeColors } from "@/hooks/useThemeColors";
-import { getErrorMessage } from "@/lib/api-error";
 import { useActiveOrganization } from "@/features/organizations/hooks";
 import { useSubscriptionGate } from "@/features/organizations/use-subscription-gate";
+import { useThemeColors } from "@/hooks/useThemeColors";
+import { getErrorMessage } from "@/lib/api-error";
 
 import {
   CatalogInfoSheet,
@@ -123,7 +123,7 @@ export function ItemCatalogScreen() {
         options={{
           title: "Catalog",
           headerRight: () => (
-            <View className="flex-row items-center gap-4">
+            <View className="flex-row items-center gap-4 px-2">
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="About the catalog"
@@ -219,7 +219,11 @@ export function ItemCatalogScreen() {
 
       {/* Created items refetch the lists via the create mutation's invalidation,
           so onCreated has nothing more to do here. */}
-      <CreateItemSheet ref={createSheetRef} orgId={orgId} onCreated={() => {}} />
+      <CreateItemSheet
+        ref={createSheetRef}
+        orgId={orgId}
+        onCreated={() => {}}
+      />
       <CatalogInfoSheet ref={infoSheetRef} />
     </View>
   );

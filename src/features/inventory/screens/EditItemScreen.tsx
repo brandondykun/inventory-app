@@ -3,12 +3,7 @@ import { Stack, useLocalSearchParams } from "expo-router";
 import { Hash, Package } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  View,
-} from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/components/ui/Button";
@@ -17,10 +12,10 @@ import { Switch } from "@/components/ui/Switch";
 import { Text } from "@/components/ui/Text";
 import { TextInput } from "@/components/ui/TextInput";
 import { ModalToastOutlet, useToast } from "@/components/ui/Toast";
+import { useActiveOrganization } from "@/features/organizations/hooks";
 import { useModalDismiss } from "@/hooks/useModalDismiss";
 import { useThemeColors } from "@/hooks/useThemeColors";
 import { getErrorMessage, getFieldErrors } from "@/lib/api-error";
-import { useActiveOrganization } from "@/features/organizations/hooks";
 
 import { buildUpdateItemPayload } from "../item-payload";
 import { useDeleteItemMutation, useUpdateItemMutation } from "../mutations";
@@ -49,7 +44,7 @@ export function EditItemScreen() {
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const dismiss = useModalDismiss();
-  const { orgId } = useActiveOrganization();
+  const { orgId, organization } = useActiveOrganization();
 
   const itemQuery = useItemQuery(orgId, itemId);
   const uomsQuery = useUnitsOfMeasureQuery(orgId);
@@ -96,6 +91,9 @@ export function EditItemScreen() {
 
   const tracksExpiration = watch("tracksExpiration");
   const uoms = uomsQuery.data?.results ?? [];
+  // The org-wide fallback used when this item leaves its warning lead time blank.
+  // Surfaced under the field so "leave blank" is an informed choice.
+  const orgDefaultWarningDays = organization?.default_expiration_warning_days;
 
   const submit = (values: EditItemInput) => {
     setSubmitError(null);
@@ -158,12 +156,14 @@ export function EditItemScreen() {
               hitSlop={8}
               disabled={saveDisabled}
               onPress={onSave}
-              className="p-1 active:opacity-60"
+              className="px-3 py-1 active:opacity-60"
             >
               <Text
                 variant="body"
                 className="font-semibold"
-                style={{ color: saveDisabled ? colors.textMuted : colors.primary }}
+                style={{
+                  color: saveDisabled ? colors.textMuted : colors.primary,
+                }}
               >
                 Save
               </Text>
@@ -191,9 +191,10 @@ export function EditItemScreen() {
         <ScrollView
           className="flex-1"
           contentContainerClassName="px-6 pt-6"
-          contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
+          contentContainerStyle={{ paddingBottom: insets.bottom }}
           keyboardShouldPersistTaps="handled"
           automaticallyAdjustKeyboardInsets
+          showsVerticalScrollIndicator={false}
         >
           <View className="gap-4">
             <Controller
@@ -288,8 +289,8 @@ export function EditItemScreen() {
                   <View className="flex-1 gap-0.5">
                     <Text className="font-semibold">Tracks expiration</Text>
                     <Text variant="bodySmall" tone="muted">
-                      We&apos;ll ask for an expiration date each time you add this
-                      item.
+                      We&apos;ll ask for an expiration date each time you add
+                      this item.
                     </Text>
                   </View>
                   <Switch value={value} onValueChange={onChange} />
@@ -303,15 +304,23 @@ export function EditItemScreen() {
                 control={control}
                 name="expirationWarningDays"
                 render={({ field: { onChange, onBlur, value } }) => (
-                  <TextInput
-                    label="Expiration warning (days before)"
-                    value={value}
-                    onChangeText={onChange}
-                    onBlur={onBlur}
-                    error={formState.errors.expirationWarningDays?.message}
-                    placeholder="Leave blank to use the org default"
-                    keyboardType="number-pad"
-                  />
+                  <View className="gap-1.5">
+                    <TextInput
+                      label="Expiration warning (days before)"
+                      value={value}
+                      onChangeText={onChange}
+                      onBlur={onBlur}
+                      error={formState.errors.expirationWarningDays?.message}
+                      placeholder="Leave blank to use the org default"
+                      keyboardType="number-pad"
+                    />
+                    {orgDefaultWarningDays !== undefined ? (
+                      <Text variant="caption" tone="muted">
+                        Org default: {orgDefaultWarningDays}{" "}
+                        {orgDefaultWarningDays === 1 ? "day" : "days"}
+                      </Text>
+                    ) : null}
+                  </View>
                 )}
               />
             ) : null}
