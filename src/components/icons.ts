@@ -26,6 +26,7 @@ import {
   FolderMinus,
   FolderPlus,
   MapPin,
+  MoreVertical,
   NotebookText,
   Ruler,
   Tag,
@@ -66,6 +67,9 @@ export const RemoveSubunitIcon: AppIcon = FolderMinus;
 
 // Locations — top-level inventory units
 export const LocationIcon: AppIcon = MapPin;
+
+/** Header overflow ("kebab") menu — opens a screen's actions sheet. */
+export const OverflowMenuIcon: AppIcon = MoreVertical;
 
 // Inventory status — par/expiration health surfaced on location cards
 // Both tiers share the trending-down glyph; color carries the urgency (red vs.
