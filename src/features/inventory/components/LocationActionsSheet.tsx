@@ -74,7 +74,7 @@ export function LocationActionsSheet({
             <View className="flex-1">
               <Button
                 label="Cancel"
-                variant="secondary"
+                variant="tonal"
                 onPress={() => setConfirming(false)}
                 disabled={deleteMutation.isPending}
               />
