@@ -178,6 +178,19 @@ export async function deleteItem(
   await apiClient.delete(`/api/organizations/${orgId}/items/${itemId}/`);
 }
 
+/**
+ * Delete an inventory unit ("location" or subdivision) (DELETE → 204). The
+ * server cascades: all descendant sub-units, this unit's par template and par
+ * lines, stock lots, adjustments, count submissions, and alerts are removed.
+ * Catalog items themselves are not deleted.
+ */
+export async function deleteInventoryUnit(
+  orgId: string,
+  unitId: string,
+): Promise<void> {
+  await apiClient.delete(`/api/organizations/${orgId}/units/${unitId}/`);
+}
+
 /** An organization's units of measure (few per org — a single large page). */
 export async function fetchUnitsOfMeasure(
   orgId: string,
