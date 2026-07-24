@@ -195,6 +195,12 @@ export interface CreateUnitOfMeasureRequest {
   abbreviation?: string;
 }
 
+/** Partial payload for editing a unit of measure (PATCH — only changed fields). */
+export interface UpdateUnitOfMeasureRequest {
+  name?: string;
+  abbreviation?: string;
+}
+
 /**
  * A stock lot: a distinct batch of one item in one unit, keyed by
  * `(expiration_date, lot_number)`. On-hand for an item is the sum across its

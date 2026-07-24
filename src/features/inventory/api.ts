@@ -22,6 +22,7 @@ import type {
   UnitType,
   UpdateItemRequest,
   UpdateParLineRequest,
+  UpdateUnitOfMeasureRequest,
 } from "./types";
 
 /** Units are paged; the list screen loads more as you scroll. */
@@ -194,10 +195,11 @@ export async function deleteInventoryUnit(
 /** An organization's units of measure (few per org — a single large page). */
 export async function fetchUnitsOfMeasure(
   orgId: string,
+  search = "",
 ): Promise<Paginated<UnitOfMeasure>> {
   const { data } = await apiClient.get<Paginated<UnitOfMeasure>>(
     `/api/organizations/${orgId}/units-of-measure/`,
-    { params: { page_size: 100 } },
+    { params: { page_size: 100, ...(search ? { search } : {}) } },
   );
   return data;
 }
@@ -212,6 +214,31 @@ export async function createUnitOfMeasure(
     payload,
   );
   return data;
+}
+
+/** Update a unit of measure (partial). */
+export async function updateUnitOfMeasure(
+  orgId: string,
+  id: string,
+  payload: UpdateUnitOfMeasureRequest,
+): Promise<UnitOfMeasure> {
+  const { data } = await apiClient.patch<UnitOfMeasure>(
+    `/api/organizations/${orgId}/units-of-measure/${id}/`,
+    payload,
+  );
+  return data;
+}
+
+/**
+ * Delete a unit of measure. The server returns 409 when it is still referenced
+ * (items, par-template lines, stock lots/adjustments, submissions); callers
+ * surface that message via getErrorMessage.
+ */
+export async function deleteUnitOfMeasure(
+  orgId: string,
+  id: string,
+): Promise<void> {
+  await apiClient.delete(`/api/organizations/${orgId}/units-of-measure/${id}/`);
 }
 
 /**
