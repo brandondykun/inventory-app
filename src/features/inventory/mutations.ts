@@ -173,7 +173,9 @@ export function useCreateUnitOfMeasureMutation(orgId: string | undefined) {
             }
           : prev,
       );
-      queryClient.invalidateQueries({ queryKey: key });
+      queryClient.invalidateQueries({
+        queryKey: [...inventoryKeys.all, "units-of-measure", orgId ?? ""],
+      });
       // A new unit of measure moves org-wide usage — refetch the entitlements gate.
       queryClient.invalidateQueries({
         queryKey: organizationKeys.subscription(orgId ?? ""),
