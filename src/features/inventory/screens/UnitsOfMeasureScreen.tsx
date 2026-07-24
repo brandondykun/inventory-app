@@ -175,6 +175,11 @@ export function UnitsOfMeasureScreen() {
           contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
+          // Top-anchored list. Creating a unit inserts it at the front and the
+          // refetch re-sorts; FlashList's default maintainVisibleContentPosition
+          // would keep the old top row anchored and scroll the search header
+          // off-screen. Disable it so the list stays pinned to the top.
+          maintainVisibleContentPosition={{ disabled: true }}
         />
       </View>
 
