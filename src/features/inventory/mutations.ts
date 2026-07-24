@@ -13,8 +13,10 @@ import {
   deleteInventoryUnit,
   deleteItem,
   deleteParLine,
+  deleteUnitOfMeasure,
   updateItem,
   updateParLine,
+  updateUnitOfMeasure,
 } from "./api";
 import { inventoryKeys } from "./queries";
 import type {
@@ -28,6 +30,7 @@ import type {
   UnitType,
   UpdateItemRequest,
   UpdateParLineRequest,
+  UpdateUnitOfMeasureRequest,
 } from "./types";
 
 /**
@@ -172,6 +175,45 @@ export function useCreateUnitOfMeasureMutation(orgId: string | undefined) {
       );
       queryClient.invalidateQueries({ queryKey: key });
       // A new unit of measure moves org-wide usage — refetch the entitlements gate.
+      queryClient.invalidateQueries({
+        queryKey: organizationKeys.subscription(orgId ?? ""),
+      });
+    },
+  });
+}
+
+/** Update a unit of measure; refetch all units-of-measure lists (any search term). */
+export function useUpdateUnitOfMeasureMutation(orgId: string | undefined) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: string;
+      payload: UpdateUnitOfMeasureRequest;
+    }) => updateUnitOfMeasure(orgId as string, id, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: [...inventoryKeys.all, "units-of-measure", orgId ?? ""],
+      });
+    },
+  });
+}
+
+/**
+ * Delete a unit of measure. Refetch all units-of-measure lists and the
+ * entitlements gate (org-wide usage drops). A 409 (still referenced) rejects the
+ * mutation; the caller renders getErrorMessage(error) inline.
+ */
+export function useDeleteUnitOfMeasureMutation(orgId: string | undefined) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => deleteUnitOfMeasure(orgId as string, id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: [...inventoryKeys.all, "units-of-measure", orgId ?? ""],
+      });
       queryClient.invalidateQueries({
         queryKey: organizationKeys.subscription(orgId ?? ""),
       });
