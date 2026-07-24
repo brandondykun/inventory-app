@@ -32,8 +32,8 @@ export const inventoryKeys = {
     [...inventoryKeys.all, "items", orgId, search] as const,
   item: (orgId: string, itemId: string) =>
     [...inventoryKeys.all, "item", orgId, itemId] as const,
-  unitsOfMeasure: (orgId: string) =>
-    [...inventoryKeys.all, "units-of-measure", orgId] as const,
+  unitsOfMeasure: (orgId: string, search = "") =>
+    [...inventoryKeys.all, "units-of-measure", orgId, search] as const,
   unitParTemplate: (orgId: string, unitId: string) =>
     [...inventoryKeys.all, "par-template", orgId, unitId] as const,
   itemAdjustments: (orgId: string, unitId: string, itemId: string) =>
@@ -140,10 +140,13 @@ export function useItemStockLotsQuery(
 }
 
 /** An organization's units of measure. */
-export function useUnitsOfMeasureQuery(orgId: string | undefined) {
+export function useUnitsOfMeasureQuery(
+  orgId: string | undefined,
+  search = "",
+) {
   return useQuery({
-    queryKey: inventoryKeys.unitsOfMeasure(orgId ?? ""),
-    queryFn: () => fetchUnitsOfMeasure(orgId as string),
+    queryKey: inventoryKeys.unitsOfMeasure(orgId ?? "", search),
+    queryFn: () => fetchUnitsOfMeasure(orgId as string, search),
     enabled: !!orgId,
   });
 }
