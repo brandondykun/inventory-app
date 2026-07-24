@@ -25,9 +25,12 @@ const DEFAULTS: Record<CountedResource, Pick<GateCopy, "title" | "body">> = {
     title: "Unit-of-measure limit reached",
     body: "You've reached the number of units of measure your plan allows. Upgrade to add more.",
   },
+  // Location types and sub-unit types share one `unit_types` pool, so the copy
+  // stays level-neutral ("unit types") — it's shown from both managers and the
+  // add-a-location flow.
   unit_types: {
-    title: "Sub-unit-type limit reached",
-    body: "You've reached the number of sub-unit types your plan allows. Upgrade to add more.",
+    title: "Unit-type limit reached",
+    body: "You've reached the number of unit types your plan allows. Upgrade to add more.",
   },
 };
 

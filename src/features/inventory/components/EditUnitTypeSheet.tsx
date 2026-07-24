@@ -54,10 +54,10 @@ export function EditUnitTypeSheet({
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   const toast = useToast();
-  // Noun for this level: "sub-unit type" names a subdivision, "unit type" names
-  // a top-level location. `Noun` is the sentence-start capitalization.
-  const noun = level === "sub" ? "sub-unit type" : "unit type";
-  const Noun = level === "sub" ? "Sub-unit type" : "Unit type";
+  // Noun for this level: "sub-unit type" names a subdivision, "location type"
+  // names a top-level location. `Noun` is the sentence-start capitalization.
+  const noun = level === "sub" ? "sub-unit type" : "location type";
+  const Noun = level === "sub" ? "Sub-unit type" : "Location type";
   const sheetRef = useRef<BottomSheetRef>(null);
   const [unitType, setUnitType] = useState<UnitType | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -199,7 +199,7 @@ export function EditUnitTypeSheet({
                 onChangeText={onChange}
                 onBlur={onBlur}
                 error={formState.errors.name?.message}
-                placeholder="e.g. Shelf"
+                placeholder={level === "sub" ? "e.g. Shelf" : "e.g. Warehouse"}
                 autoCapitalize="words"
                 returnKeyType="next"
               />

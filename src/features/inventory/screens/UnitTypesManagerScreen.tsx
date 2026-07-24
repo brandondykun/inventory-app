@@ -23,7 +23,33 @@ import {
   type EditUnitTypeSheetRef,
 } from "../components/EditUnitTypeSheet";
 import { useUnitTypesQuery } from "../queries";
-import type { UnitType } from "../types";
+import type { UnitLevel, UnitType } from "../types";
+
+/** Level-specific copy for the two managers (top-level "location" vs "sub-unit"). */
+interface ManagerCopy {
+  title: string;
+  searchPlaceholder: string;
+  addLabel: string;
+  emptySearch: string;
+  empty: string;
+}
+
+const COPY: Record<UnitLevel, ManagerCopy> = {
+  top: {
+    title: "Location types",
+    searchPlaceholder: "Search location types",
+    addLabel: "Add location type",
+    emptySearch: "No location types match your search.",
+    empty: "No location types yet — tap + to add your first.",
+  },
+  sub: {
+    title: "Sub-unit types",
+    searchPlaceholder: "Search sub-unit types",
+    addLabel: "Add sub-unit type",
+    emptySearch: "No sub-unit types match your search.",
+    empty: "No sub-unit types yet — tap + to add your first.",
+  },
+};
 
 /** Full-width hairline between rows. */
 function UnitTypeRowSeparator() {
@@ -37,10 +63,12 @@ function UnitTypeRowSeparator() {
 function UnitTypeListHeader({
   count,
   search,
+  placeholder,
   onSearchChange,
 }: {
   count: number | undefined;
   search: string;
+  placeholder: string;
   onSearchChange: (value: string) => void;
 }) {
   const colors = useThemeColors();
@@ -50,7 +78,7 @@ function UnitTypeListHeader({
         icon={<Search size={18} color={colors.textMuted} />}
         value={search}
         onChangeText={onSearchChange}
-        placeholder="Search sub-unit types"
+        placeholder={placeholder}
         autoCapitalize="none"
         autoCorrect={false}
       />
@@ -63,7 +91,7 @@ function UnitTypeListHeader({
   );
 }
 
-/** One sub-unit-type row: name + optional description second line. */
+/** One unit-type row: name + optional description second line. */
 function UnitTypeRow({
   unitType,
   onPress,
@@ -87,12 +115,18 @@ function UnitTypeRow({
   );
 }
 
-/** Searchable manager for the org's sub-unit types: create, edit, delete. */
-export function SubUnitTypesScreen() {
+/**
+ * Searchable manager for one level of the org's unit types: create, edit,
+ * delete. `level` selects top-level "location types" or nested "sub-unit types"
+ * — both are the same resource server-side, so they share this screen, the
+ * level-aware create/edit sheets, and the `unit_types` plan gate.
+ */
+export function UnitTypesManagerScreen({ level }: { level: UnitLevel }) {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   const { orgId } = useActiveOrganization();
   const { guard } = useSubscriptionGate();
+  const copy = COPY[level];
 
   const createSheetRef = useRef<CreateUnitTypeSheetRef>(null);
   const editSheetRef = useRef<EditUnitTypeSheetRef>(null);
@@ -104,7 +138,7 @@ export function SubUnitTypesScreen() {
     return () => clearTimeout(timer);
   }, [search]);
 
-  const typesQuery = useUnitTypesQuery(orgId, "sub", debounced);
+  const typesQuery = useUnitTypesQuery(orgId, level, debounced);
   const types = useMemo(() => typesQuery.data?.results ?? [], [typesQuery.data]);
   const totalCount = typesQuery.data?.count ?? types.length;
 
@@ -115,12 +149,12 @@ export function SubUnitTypesScreen() {
     <View className="flex-1 bg-background">
       <Stack.Screen
         options={{
-          title: "Sub-unit types",
+          title: copy.title,
           headerRight: () => (
             <View className="flex-row items-center gap-4 px-2">
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Add sub-unit type"
+                accessibilityLabel={copy.addLabel}
                 hitSlop={8}
                 onPress={openCreate}
                 className="p-1 active:opacity-60"
@@ -147,6 +181,7 @@ export function SubUnitTypesScreen() {
             <UnitTypeListHeader
               count={types.length > 0 ? totalCount : undefined}
               search={search}
+              placeholder={copy.searchPlaceholder}
               onSearchChange={setSearch}
             />
           }
@@ -170,9 +205,7 @@ export function SubUnitTypesScreen() {
               <View className="items-center gap-1 py-12">
                 <UnitTypeIcon size={28} color={colors.textMuted} />
                 <Text tone="muted" className="text-center">
-                  {debounced
-                    ? "No sub-unit types match your search."
-                    : "No sub-unit types yet — tap + to add your first."}
+                  {debounced ? copy.emptySearch : copy.empty}
                 </Text>
               </View>
             )
@@ -191,10 +224,10 @@ export function SubUnitTypesScreen() {
       <CreateUnitTypeSheet
         ref={createSheetRef}
         orgId={orgId}
-        level="sub"
+        level={level}
         onCreated={() => {}}
       />
-      <EditUnitTypeSheet ref={editSheetRef} orgId={orgId} level="sub" />
+      <EditUnitTypeSheet ref={editSheetRef} orgId={orgId} level={level} />
     </View>
   );
 }

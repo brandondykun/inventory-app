@@ -1,5 +1,5 @@
-import { SubUnitTypesScreen } from "@/features/inventory/screens/SubUnitTypesScreen";
+import { UnitTypesManagerScreen } from "@/features/inventory/screens/UnitTypesManagerScreen";
 
 export default function UnitTypesRoute() {
-  return <SubUnitTypesScreen />;
+  return <UnitTypesManagerScreen level="sub" />;
 }

@@ -40,7 +40,7 @@ describe("resolveGateCopy", () => {
     expect(uom.upgradeLabel).toBe("Upgrade plan");
 
     const types = resolveGateCopy("unit_types");
-    expect(types.title).toBe("Sub-unit-type limit reached");
-    expect(types.body).toContain("sub-unit types");
+    expect(types.title).toBe("Unit-type limit reached");
+    expect(types.body).toContain("unit types");
   });
 });
