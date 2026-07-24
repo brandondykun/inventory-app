@@ -24,8 +24,14 @@ import type { Item, UnitLevel } from "./types";
 export const inventoryKeys = {
   all: ["inventory"] as const,
   units: (orgId: string) => [...inventoryKeys.all, "units", orgId] as const,
-  unitTypes: (orgId: string, level?: UnitLevel) =>
-    [...inventoryKeys.all, "unit-types", orgId, level ?? "all"] as const,
+  unitTypes: (orgId: string, level?: UnitLevel, search = "") =>
+    [
+      ...inventoryKeys.all,
+      "unit-types",
+      orgId,
+      level ?? "all",
+      search,
+    ] as const,
   overview: (orgId: string, unitId: string) =>
     [...inventoryKeys.all, "overview", orgId, unitId] as const,
   items: (orgId: string, search: string) =>
@@ -60,14 +66,20 @@ export function useInventoryUnitsQuery(orgId: string | undefined) {
   });
 }
 
-/** An organization's unit types, used to resolve each unit's category label. */
+/**
+ * An organization's unit types, used to resolve each unit's category label and
+ * to power the unit-type managers. `level` scopes to a level; `search` ("" for
+ * all) is part of the key so each term caches apart, mirroring the other
+ * searchable lists.
+ */
 export function useUnitTypesQuery(
   orgId: string | undefined,
   level?: UnitLevel,
+  search = "",
 ) {
   return useQuery({
-    queryKey: inventoryKeys.unitTypes(orgId ?? "", level),
-    queryFn: () => fetchUnitTypes(orgId as string, level),
+    queryKey: inventoryKeys.unitTypes(orgId ?? "", level, search),
+    queryFn: () => fetchUnitTypes(orgId as string, level, search),
     enabled: !!orgId,
   });
 }

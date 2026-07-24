@@ -93,7 +93,7 @@ export function CreateUnitTypeSheet({
   // Runs after the sheet is fully closed (manual close or post-success). Reset
   // form + mutation for a clean next open, then report a successful create.
   const handleDismiss = () => {
-    reset({ name: "" });
+    reset({ name: "", description: "" });
     createMutation.reset();
     const created = createdRef.current;
     createdRef.current = null;

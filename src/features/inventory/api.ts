@@ -23,6 +23,7 @@ import type {
   UpdateItemRequest,
   UpdateParLineRequest,
   UpdateUnitOfMeasureRequest,
+  UpdateUnitTypeRequest,
 } from "./types";
 
 /** Units are paged; the list screen loads more as you scroll. */
@@ -68,16 +69,25 @@ export async function createInventoryUnit(
 }
 
 /**
- * All of an organization's unit types, used to label each unit's category.
- * Types are few per org, so a single large page is fetched rather than paged.
+ * An organization's unit types, used to label each unit's category and to power
+ * the unit-type managers. Types are few per org, so a single large page is
+ * fetched rather than paged. `level` scopes to "top"/"sub" (omit for both);
+ * `search` is a case-insensitive name/description match (omit for all).
  */
 export async function fetchUnitTypes(
   orgId: string,
   level?: UnitLevel,
+  search = "",
 ): Promise<Paginated<UnitType>> {
   const { data } = await apiClient.get<Paginated<UnitType>>(
     `/api/organizations/${orgId}/unit-types/`,
-    { params: { page_size: 100, ...(level ? { level } : {}) } },
+    {
+      params: {
+        page_size: 100,
+        ...(level ? { level } : {}),
+        ...(search ? { search } : {}),
+      },
+    },
   );
   return data;
 }
@@ -95,6 +105,31 @@ export async function createUnitType(
     payload,
   );
   return data;
+}
+
+/** Update a unit type (partial — send only changed fields). Returns the type. */
+export async function updateUnitType(
+  orgId: string,
+  id: string,
+  payload: UpdateUnitTypeRequest,
+): Promise<UnitType> {
+  const { data } = await apiClient.patch<UnitType>(
+    `/api/organizations/${orgId}/unit-types/${id}/`,
+    payload,
+  );
+  return data;
+}
+
+/**
+ * Delete a unit type (DELETE → 204). The server returns 409 when the type is
+ * still assigned to inventory units; callers surface that message (which names
+ * how many units) via getErrorMessage and ask the user to reassign first.
+ */
+export async function deleteUnitType(
+  orgId: string,
+  id: string,
+): Promise<void> {
+  await apiClient.delete(`/api/organizations/${orgId}/unit-types/${id}/`);
 }
 
 /**

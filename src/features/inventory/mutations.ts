@@ -14,9 +14,11 @@ import {
   deleteItem,
   deleteParLine,
   deleteUnitOfMeasure,
+  deleteUnitType,
   updateItem,
   updateParLine,
   updateUnitOfMeasure,
+  updateUnitType,
 } from "./api";
 import { inventoryKeys } from "./queries";
 import type {
@@ -31,6 +33,7 @@ import type {
   UpdateItemRequest,
   UpdateParLineRequest,
   UpdateUnitOfMeasureRequest,
+  UpdateUnitTypeRequest,
 } from "./types";
 
 /**
@@ -126,6 +129,50 @@ export function useCreateUnitTypeMutation(orgId: string | undefined) {
         queryKey: [...inventoryKeys.all, "unit-types", orgId ?? ""],
       });
       // A new unit type moves org-wide usage — refetch the entitlements gate.
+      queryClient.invalidateQueries({
+        queryKey: organizationKeys.subscription(orgId ?? ""),
+      });
+    },
+  });
+}
+
+/**
+ * Update a unit type (PATCH). Refetch every unit-types list (all levels and
+ * search terms, by prefix) so the managers and pickers reflect the change.
+ * Editing name/description doesn't move org-wide usage, so the subscription gate
+ * is left alone.
+ */
+export function useUpdateUnitTypeMutation(orgId: string | undefined) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: string;
+      payload: UpdateUnitTypeRequest;
+    }) => updateUnitType(orgId as string, id, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: [...inventoryKeys.all, "unit-types", orgId ?? ""],
+      });
+    },
+  });
+}
+
+/**
+ * Delete a unit type. Refetch every unit-types list and the entitlements gate
+ * (org-wide usage drops). A 409 (still assigned to inventory units) rejects the
+ * mutation; the caller renders getErrorMessage(error) inline.
+ */
+export function useDeleteUnitTypeMutation(orgId: string | undefined) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => deleteUnitType(orgId as string, id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: [...inventoryKeys.all, "unit-types", orgId ?? ""],
+      });
       queryClient.invalidateQueries({
         queryKey: organizationKeys.subscription(orgId ?? ""),
       });

@@ -61,6 +61,17 @@ export interface CreateUnitTypeRequest {
   level: UnitLevel; // required by the API; set from the flow's context
 }
 
+/**
+ * Partial payload for editing a unit type (PATCH — only changed fields are sent).
+ * `description` may be "" to clear it. `level` is intentionally omitted: changing
+ * a type's level is not part of this flow (and the API rejects it once the type is
+ * assigned to units).
+ */
+export interface UpdateUnitTypeRequest {
+  name?: string;
+  description?: string;
+}
+
 /** A unit-type reference expanded to id + name (overview payloads). */
 export interface UnitTypeRef {
   id: string;

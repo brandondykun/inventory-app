@@ -22,3 +22,37 @@ describe("inventoryKeys.unitsOfMeasure", () => {
     );
   });
 });
+
+describe("inventoryKeys.unitTypes", () => {
+  it("omitted level/search default to 'all' and an empty term", () => {
+    expect(inventoryKeys.unitTypes("org-1")).toEqual([
+      "inventory",
+      "unit-types",
+      "org-1",
+      "all",
+      "",
+    ]);
+  });
+
+  it("includes level and search so each variant caches independently", () => {
+    expect(inventoryKeys.unitTypes("org-1", "sub", "shel")).toEqual([
+      "inventory",
+      "unit-types",
+      "org-1",
+      "sub",
+      "shel",
+    ]);
+    expect(inventoryKeys.unitTypes("org-1", "sub")).not.toEqual(
+      inventoryKeys.unitTypes("org-1", "top"),
+    );
+    expect(inventoryKeys.unitTypes("org-1", "sub", "shel")).not.toEqual(
+      inventoryKeys.unitTypes("org-1", "sub", "box"),
+    );
+  });
+
+  it("shares a prefix across levels so a broad invalidation matches all", () => {
+    const prefix = ["inventory", "unit-types", "org-1"];
+    expect(inventoryKeys.unitTypes("org-1", "sub").slice(0, 3)).toEqual(prefix);
+    expect(inventoryKeys.unitTypes("org-1", "top").slice(0, 3)).toEqual(prefix);
+  });
+});
