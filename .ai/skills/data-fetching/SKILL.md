@@ -124,6 +124,15 @@ const totalCount = data?.pages[0]?.count ?? units.length; // total, not loaded
   loses focus on every keystroke. Put empty/loading/error UI in
   `ListEmptyComponent`, and reserve bottom room for the tab bar via
   `contentContainerStyle` (`paddingBottom: insets.bottom + …`).
+- **Top-anchored lists must disable `maintainVisibleContentPosition`.**
+  FlashList v2 turns it on by default: it anchors the currently-visible row and
+  shifts the scroll offset when rows are inserted/reordered **above** it. On a
+  top-anchored list (a `ListHeaderComponent` search box, newest/created item
+  prepended, or a mutation that re-sorts), creating an item then scrolls the
+  header off-screen and the list jumps down. Set
+  `maintainVisibleContentPosition={{ disabled: true }}` so it stays pinned to the
+  top. Both `UnitsOfMeasureScreen` and `ItemCatalogScreen` do this. (Leave it
+  enabled only for genuinely bottom-anchored lists like a chat log.)
 - Show `count` from the envelope for totals — `results.length` is only what's
   loaded so far.
 - Client-side filtering (search) only sees loaded pages; if the endpoint has no
