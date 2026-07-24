@@ -10,9 +10,10 @@ interface PlanUsageRowProps {
   icon: ReactNode;
   label: string;
   subtitle: string;
-  used: number;
-  /** Right-side cap label ("25", "∞"). */
-  capLabel: string;
+  /** The usage number, or a placeholder string ("—") while a count loads. */
+  used: number | string;
+  /** Right-side cap label ("25", "∞"). Omit to show `used` alone (no ` / cap`). */
+  capLabel?: string;
   atLimit: boolean;
   /** Omit to render a static (display-only) row with no chevron. */
   onPress?: () => void;
@@ -20,7 +21,9 @@ interface PlanUsageRowProps {
 
 /**
  * One plan-usage row: leading icon tile, label + subtitle, and a `used / cap`
- * readout. Interactive (with a chevron) only when `onPress` is provided.
+ * readout (or `used` alone when `capLabel` is omitted — used by the per-level
+ * unit-type rows that share one pooled limit). Interactive (with a chevron)
+ * only when `onPress` is provided.
  */
 export function PlanUsageRow({
   icon,
@@ -48,10 +51,12 @@ export function PlanUsageRow({
         <Text variant="title" tone={atLimit ? "warning" : "default"}>
           {used}
         </Text>
-        <Text variant="body" tone="muted">
-          {" / "}
-          {capLabel}
-        </Text>
+        {capLabel !== undefined ? (
+          <Text variant="body" tone="muted">
+            {" / "}
+            {capLabel}
+          </Text>
+        ) : null}
       </View>
       {onPress ? <ChevronRight size={18} color={colors.textMuted} /> : null}
     </View>

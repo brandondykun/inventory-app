@@ -6,7 +6,6 @@ import {
   LocationIcon,
   MembersIcon,
   UnitOfMeasureIcon,
-  UnitTypeIcon,
   type AppIcon,
 } from "@/components/icons";
 import { Text } from "@/components/ui/Text";
@@ -21,41 +20,40 @@ interface PlanUsageSectionProps {
   onManageMembers: () => void;
   onManageLocations: () => void;
   onManageItems: () => void;
-  onManageUnitTypes: () => void;
   onManageUnitsOfMeasure: () => void;
 }
 
 interface RowConfig {
+  key: string;
   resource: CountedResource;
   label: string;
   subtitle: string;
   Icon: AppIcon;
 }
 
+// Unit types (location + sub-unit) live in their own section — they share one
+// pooled limit, which a flat per-resource row can't represent honestly.
 const ROWS: RowConfig[] = [
-  { resource: "members", label: "Team members", subtitle: "Tap to manage", Icon: MembersIcon },
-  { resource: "locations", label: "Locations", subtitle: "Tap to manage", Icon: LocationIcon },
-  { resource: "items", label: "Items", subtitle: "Tap to manage", Icon: ItemIcon },
-  { resource: "unit_types", label: "Sub-unit types", subtitle: "Tap to manage", Icon: UnitTypeIcon },
-  { resource: "units_of_measure", label: "Units of measure", subtitle: "Tap to manage", Icon: UnitOfMeasureIcon },
+  { key: "members", resource: "members", label: "Team members", subtitle: "Tap to manage", Icon: MembersIcon },
+  { key: "locations", resource: "locations", label: "Locations", subtitle: "Tap to manage", Icon: LocationIcon },
+  { key: "items", resource: "items", label: "Items", subtitle: "Tap to manage", Icon: ItemIcon },
+  { key: "units_of_measure", resource: "units_of_measure", label: "Units of measure", subtitle: "Tap to manage", Icon: UnitOfMeasureIcon },
 ];
 
-/** The "Plan usage" section: five resource rows fed by the subscription. */
+/** The "Plan usage" section: four resource rows fed by the subscription. */
 export function PlanUsageSection({
   subscription,
   onManageMembers,
   onManageLocations,
   onManageItems,
-  onManageUnitTypes,
   onManageUnitsOfMeasure,
 }: PlanUsageSectionProps) {
   const colors = useThemeColors();
 
-  const onPressByResource: Partial<Record<CountedResource, () => void>> = {
+  const onPressByKey: Record<string, () => void> = {
     members: onManageMembers,
     locations: onManageLocations,
     items: onManageItems,
-    unit_types: onManageUnitTypes,
     units_of_measure: onManageUnitsOfMeasure,
   };
 
@@ -68,7 +66,7 @@ export function PlanUsageSection({
         {ROWS.map((row, i) => {
           const data = usageRow(subscription, row.resource);
           return (
-            <Fragment key={row.resource}>
+            <Fragment key={row.key}>
               {i > 0 ? <View className="mx-4 h-px bg-border" /> : null}
               <PlanUsageRow
                 icon={<row.Icon size={20} color={colors.primary} />}
@@ -77,7 +75,7 @@ export function PlanUsageSection({
                 used={data.used}
                 capLabel={data.capLabel}
                 atLimit={data.atLimit}
-                onPress={onPressByResource[row.resource]}
+                onPress={onPressByKey[row.key]}
               />
             </Fragment>
           );

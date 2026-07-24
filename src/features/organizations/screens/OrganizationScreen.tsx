@@ -3,11 +3,13 @@ import { ActivityIndicator, ScrollView, View } from "react-native";
 
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
+import { useUnitTypesQuery } from "@/features/inventory/queries";
 import { getErrorMessage } from "@/lib/api-error";
 
 import { AlertsSummaryCard } from "../components/AlertsSummaryCard";
 import { CurrentPlanCard } from "../components/CurrentPlanCard";
 import { PlanUsageSection } from "../components/PlanUsageSection";
+import { UnitTypesUsageSection } from "../components/UnitTypesUsageSection";
 import { useActiveOrganization } from "../hooks";
 import { useOrgAlertSummaryQuery, useSubscriptionQuery } from "../queries";
 
@@ -24,6 +26,11 @@ export function OrganizationScreen() {
   } = useActiveOrganization();
   const subscriptionQuery = useSubscriptionQuery(orgId);
   const alertsQuery = useOrgAlertSummaryQuery(orgId);
+  // Per-level unit-type counts for the Unit types section. The subscription
+  // tracks only the combined pool, so each level's own count comes from its
+  // list query (cheap, and shared with the managers' caches).
+  const locationTypesQuery = useUnitTypesQuery(orgId, "top");
+  const subUnitTypesQuery = useUnitTypesQuery(orgId, "sub");
 
   // Native header title = org name (falls back while loading). Set here so it
   // overrides the layout's static "Organization" title once the org resolves.
@@ -96,8 +103,14 @@ export function OrganizationScreen() {
             onManageMembers={() => router.push("/members")}
             onManageLocations={() => router.push("/location-manager")}
             onManageItems={() => router.push("/item-catalog")}
-            onManageUnitTypes={() => router.push("/unit-types")}
             onManageUnitsOfMeasure={() => router.push("/units-of-measure")}
+          />
+          <UnitTypesUsageSection
+            subscription={subscription}
+            locationTypeCount={locationTypesQuery.data?.count}
+            subUnitTypeCount={subUnitTypesQuery.data?.count}
+            onManageLocationTypes={() => router.push("/location-types")}
+            onManageUnitTypes={() => router.push("/unit-types")}
           />
         </View>
       </ScrollView>
