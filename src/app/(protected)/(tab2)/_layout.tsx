@@ -23,6 +23,7 @@ export default function Tab2Layout() {
       }}
     >
       <Stack.Screen name="index" options={{ title: "Organization" }} />
+      <Stack.Screen name="alerts/[alertId]" options={{ title: "Alert" }} />
       <Stack.Screen
         name="item-catalog/[itemId]"
         // fullScreenModal (not the pageSheet "modal"): matches the item screen in
