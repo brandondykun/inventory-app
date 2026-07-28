@@ -80,6 +80,10 @@ export function CreateUomSheet({ ref, orgId, onCreated }: CreateUomSheetProps) {
   return (
     <BottomSheet
       ref={sheetRef}
+      // Scrollable so a tap anywhere in the sheet that isn't an input dismisses
+      // the keyboard — the scroll view carries `keyboardShouldPersistTaps=
+      // "handled"`, while a plain BottomSheetView can't blur a focused field.
+      scrollable
       topInset={insets.top}
       stackBehavior="push"
       onDismiss={handleDismiss}
