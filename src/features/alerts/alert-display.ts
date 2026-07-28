@@ -1,12 +1,25 @@
-import type { Alert } from "./types";
+import type { Alert, AlertStatus, AlertType } from "./types";
+
+/** Human labels for the raw `alert_type` enum (the API sends the stored value). */
+export const ALERT_TYPE_LABEL: Record<AlertType, string> = {
+  low_quantity: "Low quantity",
+  expiring_soon: "Expiring soon",
+};
+
+/** Human labels for the raw `status` enum. */
+export const ALERT_STATUS_LABEL: Record<AlertStatus, string> = {
+  active: "Active",
+  resolved: "Resolved",
+};
 
 /**
  * The presentational category of an alert — narrower than `alert_type` because
- * low-quantity splits by live-at-snapshot on-hand: exactly 0 reads as
- * "out of stock", any positive amount under par reads as "below par". Drives the
- * row icon, badge tone, and badge label.
+ * low-quantity splits into three bands (mirroring the server's
+ * `low_quantity_state`): "out of stock" (nothing on hand), "below min" (under the
+ * restock minimum), and "below par" (at/above min, under the par target).
+ * Together with "expiring" this drives the row icon, badge tone, and badge label.
  */
-export type AlertKind = "out-of-stock" | "below-par" | "expiring";
+export type AlertKind = "out-of-stock" | "below-min" | "below-par" | "expiring";
 
 /** Badge tone families that map onto `StatusBadge`'s `danger`/`warning`. */
 export type AlertTone = "danger" | "warning";
@@ -43,6 +56,36 @@ export function formatShortDate(value: string): string {
   });
 }
 
+/** "2026-08-02" -> "Aug 2, 2026". The year-qualified form for the detail screen. */
+export function formatLongDate(value: string): string {
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return value;
+  return d.toLocaleDateString(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+/**
+ * An ISO 8601 timestamp -> "Jul 20, 2026, 2:31 PM". Formatted in UTC (matching
+ * the other formatters here) so it's deterministic; used for `created_at` /
+ * `resolved_at` on the detail screen.
+ */
+export function formatDateTime(value: string): string {
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return value;
+  return d.toLocaleString(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "UTC",
+  });
+}
+
 /** True only for a low-quantity alert whose snapshot on-hand is exactly 0. */
 export function isOutOfStock(alert: Alert): boolean {
   return (
@@ -50,20 +93,35 @@ export function isOutOfStock(alert: Alert): boolean {
   );
 }
 
-/** The presentational category for an alert. */
+/**
+ * The presentational category for an alert. Low-quantity bands come straight from
+ * the server's `low_quantity_state`; if that's ever absent on a low-quantity
+ * alert we fall back to the on-hand heuristic (0 → out-of-stock, else below-par).
+ */
 export function alertKind(alert: Alert): AlertKind {
   if (alert.alert_type === "expiring_soon") return "expiring";
-  return isOutOfStock(alert) ? "out-of-stock" : "below-par";
+  switch (alert.low_quantity_state) {
+    case "out_of_stock":
+      return "out-of-stock";
+    case "below_min":
+      return "below-min";
+    case "below_par":
+      return "below-par";
+    default:
+      return isOutOfStock(alert) ? "out-of-stock" : "below-par";
+  }
 }
 
 const KIND_LABEL: Record<AlertKind, string> = {
   "out-of-stock": "Out of stock",
+  "below-min": "Below min",
   "below-par": "Below par",
   expiring: "Expiring",
 };
 
 const KIND_TONE: Record<AlertKind, AlertTone> = {
   "out-of-stock": "danger",
+  "below-min": "danger",
   "below-par": "warning",
   expiring: "warning",
 };

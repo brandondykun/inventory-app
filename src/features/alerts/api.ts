@@ -27,3 +27,16 @@ export async function fetchAlerts(
   );
   return data;
 }
+
+/**
+ * A single alert by id. Read-only — alerts are system-managed and cannot be
+ * mutated. The detail endpoint returns the same shape as a list row (plus it can
+ * return `resolved` alerts reached by deep link, which the list omits). An org
+ * that doesn't own the alert gets a 404 (isolation is enforced by scoping).
+ */
+export async function fetchAlert(orgId: string, id: string): Promise<Alert> {
+  const { data } = await apiClient.get<Alert>(
+    `/api/organizations/${orgId}/alerts/${id}/`,
+  );
+  return data;
+}

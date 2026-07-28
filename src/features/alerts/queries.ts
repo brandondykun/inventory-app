@@ -1,6 +1,6 @@
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 
-import { fetchAlerts } from "./api";
+import { fetchAlert, fetchAlerts } from "./api";
 
 /** Feature-namespaced query keys — reads and invalidations share these. */
 export const alertKeys = {
@@ -25,5 +25,21 @@ export function useAlertsQuery(orgId: string | undefined) {
     getNextPageParam: (lastPage, _allPages, lastPageParam) =>
       lastPage.next ? lastPageParam + 1 : undefined,
     enabled: !!orgId,
+  });
+}
+
+/**
+ * A single alert for the detail screen. Idle until both the org id and alert id
+ * are known. Alerts are read-only, so there's no matching mutation — the cache
+ * is only ever populated by this read (or refetched on retry).
+ */
+export function useAlertQuery(
+  orgId: string | undefined,
+  alertId: string | undefined,
+) {
+  return useQuery({
+    queryKey: alertKeys.detail(orgId ?? "", alertId ?? ""),
+    queryFn: () => fetchAlert(orgId as string, alertId as string),
+    enabled: !!orgId && !!alertId,
   });
 }

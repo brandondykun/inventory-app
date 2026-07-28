@@ -46,7 +46,10 @@ export type CountedResource =
  * org-wide usage entry: `subdivisions` (per-location) and `items_per_unit`
  * (per-unit).
  */
-export type LimitedResource = CountedResource | "subdivisions" | "items_per_unit";
+export type LimitedResource =
+  | CountedResource
+  | "subdivisions"
+  | "items_per_unit";
 
 /** The subscribed plan's tier + display name. */
 export interface PlanSummary {
@@ -70,11 +73,13 @@ export interface Subscription {
 
 /**
  * Org-wide alert counts for the dashboard summary card. Mirrors
- * `GET /api/organizations/<org_id>/alerts/summary/`. The three category counts
- * are mutually exclusive on their axes and add up to `total_count`.
+ * `GET /api/organizations/<org_id>/alerts/summary/`. The four category counts are
+ * mutually exclusive bands and add up to `total_count`. `out_of_stock`,
+ * `below_min`, and `below_par` are the three low-quantity bands.
  */
 export interface AlertSummary {
   out_of_stock_count: number;
+  below_min_count: number;
   below_par_count: number;
   expiring_soon_count: number;
   total_count: number;

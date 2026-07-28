@@ -1,7 +1,11 @@
 import {
+  ALERT_STATUS_LABEL,
+  ALERT_TYPE_LABEL,
   alertDetail,
   alertKind,
   alertPresentation,
+  formatDateTime,
+  formatLongDate,
   formatQty,
   formatShortDate,
   isOutOfStock,
@@ -22,9 +26,12 @@ function makeAlert(over: Partial<Alert> = {}): Alert {
     unit_of_measure_name: "pound",
     unit_of_measure_abbreviation: "lb",
     alert_type: "low_quantity",
+    severity: "low",
+    low_quantity_state: "below_par",
     status: "active",
     resolved_at: null,
     on_hand_quantity: "3.00",
+    min_quantity: "2.00",
     threshold_quantity: "5.00",
     expiration_date: null,
     lot_number: "",
@@ -73,6 +80,36 @@ describe("formatShortDate", () => {
   });
 });
 
+describe("formatLongDate", () => {
+  it("qualifies the date with a year, in UTC", () => {
+    expect(formatLongDate("2026-08-02")).toBe("Aug 2, 2026");
+  });
+});
+
+describe("formatDateTime", () => {
+  it("formats an ISO timestamp with date and time, in UTC", () => {
+    expect(formatDateTime("2026-07-20T14:31:00Z")).toBe(
+      "Jul 20, 2026, 2:31 PM",
+    );
+  });
+
+  it("passes an unparseable value through unchanged", () => {
+    expect(formatDateTime("nonsense")).toBe("nonsense");
+  });
+});
+
+describe("enum labels", () => {
+  it("maps raw alert_type values to human labels", () => {
+    expect(ALERT_TYPE_LABEL.low_quantity).toBe("Low quantity");
+    expect(ALERT_TYPE_LABEL.expiring_soon).toBe("Expiring soon");
+  });
+
+  it("maps raw status values to human labels", () => {
+    expect(ALERT_STATUS_LABEL.active).toBe("Active");
+    expect(ALERT_STATUS_LABEL.resolved).toBe("Resolved");
+  });
+});
+
 describe("isOutOfStock", () => {
   it("is true for a low-quantity alert at exactly 0 on hand", () => {
     expect(isOutOfStock(makeAlert({ on_hand_quantity: "0.00" }))).toBe(true);
@@ -92,19 +129,37 @@ describe("isOutOfStock", () => {
 });
 
 describe("alertKind", () => {
-  it("splits low-quantity into out-of-stock vs below-par", () => {
-    expect(alertKind(makeAlert({ on_hand_quantity: "0.00" }))).toBe(
+  it("maps each low-quantity band from low_quantity_state", () => {
+    expect(alertKind(makeAlert({ low_quantity_state: "out_of_stock" }))).toBe(
       "out-of-stock",
     );
-    expect(alertKind(makeAlert({ on_hand_quantity: "3.00" }))).toBe(
+    expect(alertKind(makeAlert({ low_quantity_state: "below_min" }))).toBe(
+      "below-min",
+    );
+    expect(alertKind(makeAlert({ low_quantity_state: "below_par" }))).toBe(
       "below-par",
     );
   });
 
   it("maps expiring alerts to expiring", () => {
-    expect(alertKind(makeAlert({ alert_type: "expiring_soon" }))).toBe(
-      "expiring",
-    );
+    expect(
+      alertKind(
+        makeAlert({ alert_type: "expiring_soon", low_quantity_state: null }),
+      ),
+    ).toBe("expiring");
+  });
+
+  it("falls back to the on-hand heuristic when the band is missing", () => {
+    expect(
+      alertKind(
+        makeAlert({ low_quantity_state: null, on_hand_quantity: "0.00" }),
+      ),
+    ).toBe("out-of-stock");
+    expect(
+      alertKind(
+        makeAlert({ low_quantity_state: null, on_hand_quantity: "3.00" }),
+      ),
+    ).toBe("below-par");
   });
 });
 
@@ -159,12 +214,26 @@ describe("alertDetail", () => {
 
 describe("alertPresentation", () => {
   it("bundles kind, tone, label and detail for an out-of-stock alert", () => {
-    expect(alertPresentation(makeAlert({ on_hand_quantity: "0.00" }))).toEqual({
+    expect(
+      alertPresentation(
+        makeAlert({
+          low_quantity_state: "out_of_stock",
+          on_hand_quantity: "0.00",
+        }),
+      ),
+    ).toEqual({
       kind: "out-of-stock",
       tone: "danger",
       badgeLabel: "Out of stock",
       detail: "On hand 0 / par 5 lb",
     });
+  });
+
+  it("tones a below-min alert as a danger", () => {
+    const p = alertPresentation(makeAlert({ low_quantity_state: "below_min" }));
+    expect(p.kind).toBe("below-min");
+    expect(p.tone).toBe("danger");
+    expect(p.badgeLabel).toBe("Below min");
   });
 
   it("tones a below-par alert as a warning", () => {

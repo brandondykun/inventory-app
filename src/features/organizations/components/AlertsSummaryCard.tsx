@@ -24,10 +24,12 @@ export function AlertsSummaryCard({
 }: AlertsSummaryCardProps) {
   const colors = useThemeColors();
 
-  // Category → color. Expiring shares the amber warning tone with below-par per
-  // the approved design; the labeled chips disambiguate the two.
+  // Category → color. Bands share tones by severity — out-of-stock and below-min
+  // are the red high-severity bands, below-par and expiring the amber ones; the
+  // labeled chips disambiguate the pairs.
   const segmentColor: Record<string, string> = {
     out_of_stock: colors.error,
+    below_min: colors.error,
     below_par: colors.warning,
     expiring_soon: colors.warning,
   };

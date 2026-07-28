@@ -22,6 +22,7 @@ export interface AlertRowProps {
 /** The left-square icon for each alert kind (colored by tone at the call site). */
 const kindIcons: Record<AlertKind, AppIcon> = {
   "out-of-stock": BelowMinIcon,
+  "below-min": BelowMinIcon,
   "below-par": BelowParIcon,
   expiring: ExpiringIcon,
 };
