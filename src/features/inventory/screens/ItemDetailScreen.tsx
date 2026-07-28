@@ -18,6 +18,7 @@ import { useActiveOrganization } from "@/features/organizations/hooks";
 import { useThemeColors } from "@/hooks/useThemeColors";
 import { getErrorMessage } from "@/lib/api-error";
 
+import { ItemParSection } from "../components/ItemParSection";
 import { StockAdjustSheet } from "../components/StockAdjustSheet";
 import {
   describeAdjustment,
@@ -118,16 +119,11 @@ export function ItemDetailScreen() {
 
               <OnHandCard item={item} orgId={orgId} unitId={unitId} />
 
+              {/* Par level — its own pressable card that opens the edit sheet. */}
+              <ItemParSection item={item} orgId={orgId} unitId={unitId} />
+
               {/* Details */}
               <View className="mt-4 overflow-hidden rounded-brand-card border border-border bg-card">
-                <DetailRow
-                  label="Par level (ideal)"
-                  value={
-                    item.par !== null
-                      ? `${formatQty(item.par)}${item.unit_of_measure ? ` ${item.unit_of_measure.abbreviation}` : ""}`
-                      : "—"
-                  }
-                />
                 <DetailRow label="Location" value={overview?.name ?? "—"} />
                 <DetailRow
                   label="Last counted"

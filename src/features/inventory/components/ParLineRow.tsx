@@ -14,7 +14,8 @@ export interface ParLineRowProps {
   /** Working (possibly edited) min/par values for this line. */
   edit: ParLineEdit;
   onChange: (edit: ParLineEdit) => void;
-  onRemove: () => void;
+  /** Omit to hide the remove control (e.g. the single-line edit sheet). */
+  onRemove?: () => void;
   removing?: boolean;
   /** Which of this line's fields differ from the saved values (for highlighting). */
   changed?: { par: boolean; min: boolean };
@@ -56,20 +57,22 @@ export function ParLineRow({
             </Text>
           ) : null}
         </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Remove ${line.item_detail?.name ?? "item"}`}
-          onPress={onRemove}
-          disabled={removing}
-          hitSlop={8}
-          className="p-1 active:opacity-60"
-        >
-          {removing ? (
-            <ActivityIndicator size="small" color={colors.textMuted} />
-          ) : (
-            <Trash2 size={18} color={colors.textMuted} />
-          )}
-        </Pressable>
+        {onRemove ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Remove ${line.item_detail?.name ?? "item"}`}
+            onPress={onRemove}
+            disabled={removing}
+            hitSlop={8}
+            className="p-1 active:opacity-60"
+          >
+            {removing ? (
+              <ActivityIndicator size="small" color={colors.textMuted} />
+            ) : (
+              <Trash2 size={18} color={colors.textMuted} />
+            )}
+          </Pressable>
+        ) : null}
       </View>
 
       <View className="flex-row gap-3">
