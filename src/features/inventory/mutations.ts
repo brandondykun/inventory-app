@@ -104,11 +104,13 @@ export function useDeleteInventoryUnitMutation(orgId: string | undefined) {
 /**
  * Edit an inventory unit ("location" or subdivision). On success, refresh the
  * unit's own overview (the screen the editor returns to — it stays mounted
- * behind the modal, so the refetch overlaps the dismiss animation), the units
- * list (the Inventory card shows the name and type), and, when the unit is
- * nested, its parent's overview (whose sub-unit card shows the name). Editing
- * doesn't move org-wide usage, so the subscription gate is left alone — unlike
- * create and delete. Idle until an org id is known.
+ * behind the modal, so the refetch overlaps the dismiss animation). Then,
+ * depending on whether the unit is nested: a top-level location refreshes the
+ * units list (the Inventory card shows the name and type — that list only
+ * ever holds top-level units, so a sub-unit edit can't change it); a sub-unit
+ * instead refreshes its parent's overview (whose sub-unit card shows the
+ * name). Editing doesn't move org-wide usage, so the subscription gate is left
+ * alone — unlike create and delete. Idle until an org id is known.
  */
 export function useUpdateInventoryUnitMutation(orgId: string | undefined) {
   const queryClient = useQueryClient();
@@ -125,12 +127,13 @@ export function useUpdateInventoryUnitMutation(orgId: string | undefined) {
       queryClient.invalidateQueries({
         queryKey: inventoryKeys.overview(orgId ?? "", unitId),
       });
-      queryClient.invalidateQueries({
-        queryKey: inventoryKeys.units(orgId ?? ""),
-      });
       if (parent) {
         queryClient.invalidateQueries({
           queryKey: inventoryKeys.overview(orgId ?? "", parent),
+        });
+      } else {
+        queryClient.invalidateQueries({
+          queryKey: inventoryKeys.units(orgId ?? ""),
         });
       }
     },

@@ -124,22 +124,20 @@ export function EditLocationScreen() {
             options={{ title: isSubUnit ? "Edit sub-unit" : "Edit location" }}
           />
 
-          {overviewQuery.isPending ? (
-            <View className="flex-1 items-center justify-center">
-              <ActivityIndicator />
-            </View>
-          ) : overviewQuery.isError ? (
-            <View className="flex-1 items-center justify-center gap-4 px-8">
-              <Text tone="muted" className="text-center">
-                {getErrorMessage(overviewQuery.error)}
-              </Text>
-              <Button
-                label="Try again"
-                variant="secondary"
-                onPress={() => overviewQuery.refetch()}
-              />
-            </View>
-          ) : (
+          {/*
+            Check for data first, not `isPending`/`isError`. In TanStack Query
+            v5 a failed *background* refetch (e.g. `refetchOnMount` after this
+            screen's 30s staleTime elapses) sets `isError: true` unconditionally,
+            even though `data` is still populated from the prior successful
+            fetch — that's why v5 exposes `isRefetchError` separately. If we
+            checked `isError` before `overview`, a stale-but-cached, seeded form
+            would vanish behind the error UI (worse mid-edit: the pill would
+            still read "Save" over a blank body). Checking `overview` first lets
+            the seeded form survive a failed background refetch; the spinner is
+            the fallback (not `isPending`) so an idle query (`enabled: false`,
+            no `orgId` yet) doesn't fall through to the error branch.
+          */}
+          {overview ? (
             <ScrollView
               className="flex-1"
               contentContainerClassName="flex-grow px-6 pt-6"
@@ -169,6 +167,21 @@ export function EditLocationScreen() {
                 ) : null}
               </View>
             </ScrollView>
+          ) : overviewQuery.isError ? (
+            <View className="flex-1 items-center justify-center gap-4 px-8">
+              <Text tone="muted" className="text-center">
+                {getErrorMessage(overviewQuery.error)}
+              </Text>
+              <Button
+                label="Try again"
+                variant="secondary"
+                onPress={() => overviewQuery.refetch()}
+              />
+            </View>
+          ) : (
+            <View className="flex-1 items-center justify-center">
+              <ActivityIndicator />
+            </View>
           )}
 
           <FloatingCloseButton
