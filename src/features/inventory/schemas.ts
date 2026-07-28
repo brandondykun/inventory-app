@@ -1,17 +1,17 @@
 import { z } from "zod";
 
 /**
- * Create-location form. `unitType` holds a `UnitType` UUID and is required (the
- * product categorizes every location); `name` is required; `description` is
- * optional and stripped when empty before the request.
+ * The shared unit form — create location, create subdivision, and edit either.
+ * `unitType` holds a `UnitType` UUID and is required (the product categorizes
+ * every unit); `name` is required; `description` is optional.
  */
-export const createLocationSchema = z.object({
+export const unitFormSchema = z.object({
   unitType: z.string().min(1, "Make a selection"),
   name: z.string().trim().min(1, "Name is required").max(255),
   description: z.string().trim().max(1000).optional(),
 });
 
-export type CreateLocationInput = z.infer<typeof createLocationSchema>;
+export type UnitFormInput = z.infer<typeof unitFormSchema>;
 
 /**
  * Create-unit-type form. `name` is required and capped at the model's 100-char

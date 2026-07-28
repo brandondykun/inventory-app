@@ -17,7 +17,7 @@ import {
 } from "./CreateUnitTypeSheet";
 import { UnitTypePicker } from "./UnitTypePicker";
 import { useUnitTypesQuery } from "../queries";
-import { createLocationSchema, type CreateLocationInput } from "../schemas";
+import { unitFormSchema, type UnitFormInput } from "../schemas";
 import type { UnitLevel } from "../types";
 
 export interface UnitFormValues {
@@ -66,8 +66,8 @@ export function UnitForm({
     guard("unit_types", () => unitTypeSheetRef.current?.present());
 
   const { control, handleSubmit, formState, setValue } =
-    useForm<CreateLocationInput>({
-      resolver: zodResolver(createLocationSchema),
+    useForm<UnitFormInput>({
+      resolver: zodResolver(unitFormSchema),
       defaultValues: { unitType: "", name: "", description: "" },
       mode: "onChange",
     });

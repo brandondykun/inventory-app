@@ -52,6 +52,18 @@ export interface CreateInventoryUnitRequest {
 }
 
 /**
+ * Payload for editing an inventory unit (PATCH). Unlike the create request,
+ * every field is required here and always sent: a cleared description has to
+ * travel as `""` to actually clear it server-side — omitting it would leave the
+ * old text in place.
+ */
+export interface UpdateInventoryUnitRequest {
+  name: string;
+  unit_type: string;
+  description: string;
+}
+
+/**
  * Payload for creating a unit type. `name` is required and must be unique within
  * the organization; `description` is optional.
  */
