@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { X } from "lucide-react-native";
-import { useImperativeHandle, useMemo, useRef, type Ref } from "react";
+import { useImperativeHandle, useRef, type Ref } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -54,10 +54,6 @@ export function CreateUnitTypeSheet({
   const noun = level === "sub" ? "sub-unit type" : "location type";
   const Noun = level === "sub" ? "Sub-unit type" : "Location type";
   const sheetRef = useRef<BottomSheetRef>(null);
-  // Fixed height rather than sizing to content: content-sized left the form in a
-  // short window once the keyboard was up. 75% shows the whole form on a typical
-  // phone while keeping enough backdrop visible for the sheet to read as a sheet.
-  const snapPoints = useMemo(() => ["75%"], []);
   const createMutation = useCreateUnitTypeMutation(orgId);
   // Holds the created type between submit-success and the close animation
   // finishing, so `onCreated` fires only once the sheet is gone.
@@ -116,8 +112,6 @@ export function CreateUnitTypeSheet({
       // that isn't an input dismisses the keyboard — a plain BottomSheetView
       // has no way to blur a focused field.
       scrollable
-      snapPoints={snapPoints}
-      enableDynamicSizing={false}
       topInset={insets.top}
       onDismiss={handleDismiss}
       keyboardBehavior="interactive"
