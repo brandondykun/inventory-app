@@ -51,6 +51,18 @@ export default function Tab1Layout() {
         options={{ title: "New subdivision", presentation: "fullScreenModal" }}
       />
       <Stack.Screen
+        name="locations/edit"
+        // fullScreenModal — same rationale as create-subdivision: the form's
+        // unit-type picker sheets need to sit above the modal. The close (X)
+        // lives here so it's on the route descriptor before the transition
+        // runs; the screen overrides the title for sub-units.
+        options={{
+          title: "Edit location",
+          presentation: "fullScreenModal",
+          headerLeft: () => <ModalCloseButton />,
+        }}
+      />
+      <Stack.Screen
         name="locations/add-items"
         // fullScreenModal — same rationale as the item screen below: avoids the
         // pageSheet swipe-dismiss fighting the form's bottom sheets. Close via
