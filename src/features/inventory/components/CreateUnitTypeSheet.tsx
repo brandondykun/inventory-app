@@ -153,7 +153,9 @@ export function CreateUnitTypeSheet({
               error={formState.errors.name?.message}
               placeholder={level === "sub" ? "e.g. Shelf" : "e.g. Warehouse"}
               autoCapitalize="words"
-              autoFocus
+              // Deliberately NOT autoFocus: the keyboard opening with the sheet
+              // covered the lower half of the form (including the submit button)
+              // before the user had seen it. They tap a field when ready.
               returnKeyType="next"
             />
           )}
