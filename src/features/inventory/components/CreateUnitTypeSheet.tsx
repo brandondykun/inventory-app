@@ -3,6 +3,7 @@ import { X } from "lucide-react-native";
 import { useImperativeHandle, useRef, type Ref } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { Pressable, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { UnitTypeIcon } from "@/components/icons";
 import { BottomSheet, type BottomSheetRef } from "@/components/ui/BottomSheet";
@@ -47,6 +48,7 @@ export function CreateUnitTypeSheet({
   onCreated,
 }: CreateUnitTypeSheetProps) {
   const colors = useThemeColors();
+  const insets = useSafeAreaInsets();
   // Noun for this level: "sub-unit type" names a subdivision, "location type"
   // names a top-level location. `Noun` is the sentence-start capitalization.
   const noun = level === "sub" ? "sub-unit type" : "location type";
@@ -103,6 +105,14 @@ export function CreateUnitTypeSheet({
   return (
     <BottomSheet
       ref={sheetRef}
+      // Scrollable + capped at the safe area (matching CreateItemSheet): this
+      // form is tall enough that the keyboard would otherwise strand the submit
+      // button off-screen with no way to reach it. The scroll view also carries
+      // `keyboardShouldPersistTaps="handled"`, so a tap anywhere in the sheet
+      // that isn't an input dismisses the keyboard — a plain BottomSheetView
+      // has no way to blur a focused field.
+      scrollable
+      topInset={insets.top}
       onDismiss={handleDismiss}
       keyboardBehavior="interactive"
       keyboardBlurBehavior="restore"
