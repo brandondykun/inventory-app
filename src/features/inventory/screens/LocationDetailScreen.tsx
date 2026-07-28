@@ -337,6 +337,13 @@ export function LocationDetailScreen() {
           orgId={orgId}
           unitId={id}
           parent={overview.parent}
+          onEdit={() => {
+            actionsSheetRef.current?.dismiss();
+            router.push({
+              pathname: "/locations/edit",
+              params: { id, level: overview.parent ? "sub" : "top" },
+            });
+          }}
           onDeleted={() => {
             actionsSheetRef.current?.dismiss();
             router.back();

@@ -1,4 +1,4 @@
-import { Trash2 } from "lucide-react-native";
+import { Pencil, Trash2 } from "lucide-react-native";
 import { useState, type Ref } from "react";
 import { View } from "react-native";
 
@@ -17,22 +17,24 @@ export interface LocationActionsSheetProps {
   unitId: string;
   /** The unit's parent id (for cache invalidation); null for a top-level location. */
   parent: string | null;
+  /** Called when Edit is tapped so the parent can dismiss + open the editor. */
+  onEdit: () => void;
   /** Called after a successful delete so the parent can dismiss + navigate back. */
   onDeleted: () => void;
 }
 
 /**
- * Two-step actions sheet for a location. Step 1 lists destructive actions
- * (currently just delete); tapping Delete swaps the sheet content in place to a
- * cascade-aware confirm (Cancel / Delete). Owns the delete mutation and reports
- * success via `onDeleted`. Dismissing the sheet resets it to step 1 so it
- * reopens clean. No `Alert.alert` — this is web-safe, matching EditItemScreen.
+ * Two-step actions sheet for a location. Step 1 lists the available actions (edit, delete);
+ * tapping Delete swaps the sheet content in place to a cascade-aware confirm (Cancel / Delete).
+ * Owns the delete mutation and reports success via `onDeleted`. Dismissing the sheet resets it
+ * to step 1 so it reopens clean. No `Alert.alert` — this is web-safe, matching EditItemScreen.
  */
 export function LocationActionsSheet({
   ref,
   orgId,
   unitId,
   parent,
+  onEdit,
   onDeleted,
 }: LocationActionsSheetProps) {
   const colors = useThemeColors();
@@ -90,15 +92,23 @@ export function LocationActionsSheet({
           </View>
         </View>
       ) : (
-        <Button
-          label="Delete location"
-          variant="danger"
-          icon={<Trash2 size={18} color={colors.error} />}
-          onPress={() => {
-            setError(null);
-            setConfirming(true);
-          }}
-        />
+        <View className="gap-3">
+          <Button
+            label={parent ? "Edit sub-unit" : "Edit location"}
+            variant="tonal"
+            icon={<Pencil size={18} color={colors.textMain} />}
+            onPress={onEdit}
+          />
+          <Button
+            label="Delete location"
+            variant="danger"
+            icon={<Trash2 size={18} color={colors.error} />}
+            onPress={() => {
+              setError(null);
+              setConfirming(true);
+            }}
+          />
+        </View>
       )}
     </BottomSheet>
   );
