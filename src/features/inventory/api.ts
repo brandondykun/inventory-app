@@ -20,6 +20,7 @@ import type {
   UnitOfMeasure,
   UnitOverview,
   UnitType,
+  UpdateInventoryUnitRequest,
   UpdateItemRequest,
   UpdateParLineRequest,
   UpdateUnitOfMeasureRequest,
@@ -212,6 +213,23 @@ export async function deleteItem(
   itemId: string,
 ): Promise<void> {
   await apiClient.delete(`/api/organizations/${orgId}/items/${itemId}/`);
+}
+
+/**
+ * Edit an inventory unit ("location" or subdivision) — PATCH on the same detail
+ * endpoint delete uses (`InventoryUnitDetailView`, a RetrieveUpdateDestroy
+ * view). Send the full set of editable fields; a blank `description` clears it.
+ */
+export async function updateInventoryUnit(
+  orgId: string,
+  unitId: string,
+  payload: UpdateInventoryUnitRequest,
+): Promise<InventoryUnit> {
+  const { data } = await apiClient.patch<InventoryUnit>(
+    `/api/organizations/${orgId}/units/${unitId}/`,
+    payload,
+  );
+  return data;
 }
 
 /**

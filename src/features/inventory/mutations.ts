@@ -15,6 +15,7 @@ import {
   deleteParLine,
   deleteUnitOfMeasure,
   deleteUnitType,
+  updateInventoryUnit,
   updateItem,
   updateParLine,
   updateUnitOfMeasure,
@@ -30,6 +31,7 @@ import type {
   CreateUnitTypeRequest,
   UnitOfMeasure,
   UnitType,
+  UpdateInventoryUnitRequest,
   UpdateItemRequest,
   UpdateParLineRequest,
   UpdateUnitOfMeasureRequest,
@@ -93,6 +95,42 @@ export function useDeleteInventoryUnitMutation(orgId: string | undefined) {
       } else {
         queryClient.invalidateQueries({
           queryKey: organizationKeys.subscription(orgId ?? ""),
+        });
+      }
+    },
+  });
+}
+
+/**
+ * Edit an inventory unit ("location" or subdivision). On success, refresh the
+ * unit's own overview (the screen the editor returns to — it stays mounted
+ * behind the modal, so the refetch overlaps the dismiss animation), the units
+ * list (the Inventory card shows the name and type), and, when the unit is
+ * nested, its parent's overview (whose sub-unit card shows the name). Editing
+ * doesn't move org-wide usage, so the subscription gate is left alone — unlike
+ * create and delete. Idle until an org id is known.
+ */
+export function useUpdateInventoryUnitMutation(orgId: string | undefined) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      unitId,
+      payload,
+    }: {
+      unitId: string;
+      parent: string | null;
+      payload: UpdateInventoryUnitRequest;
+    }) => updateInventoryUnit(orgId as string, unitId, payload),
+    onSuccess: (_data, { unitId, parent }) => {
+      queryClient.invalidateQueries({
+        queryKey: inventoryKeys.overview(orgId ?? "", unitId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: inventoryKeys.units(orgId ?? ""),
+      });
+      if (parent) {
+        queryClient.invalidateQueries({
+          queryKey: inventoryKeys.overview(orgId ?? "", parent),
         });
       }
     },
