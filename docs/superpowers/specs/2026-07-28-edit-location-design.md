@@ -81,7 +81,9 @@ schema: rename `createLocationSchema` / `CreateLocationInput` →
 
 ## API + mutation layer
 
-- `types.ts` — `UpdateInventoryUnitRequest { name?, unit_type?, description? }`.
+- `types.ts` — `UpdateInventoryUnitRequest { name, unit_type, description }`. All
+  three are required rather than optional: the one caller always sends all
+  three (see "Save" below), so an optional shape would misdescribe it.
 - `api.ts` — `updateInventoryUnit(orgId, unitId, payload)` issuing the PATCH,
   returning the updated `InventoryUnit`.
 - `mutations.ts` — `useUpdateInventoryUnitMutation(orgId)`, variables
