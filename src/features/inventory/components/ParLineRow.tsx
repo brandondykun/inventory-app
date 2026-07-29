@@ -45,7 +45,7 @@ export function ParLineRow({
   const [parFlash, setParFlash] = useState(0);
 
   return (
-    <View className="gap-3 rounded-brand-card border border-border bg-card p-4">
+    <View className="gap-3 rounded-brand-card border border-border-strong bg-card-muted p-4">
       <View className="flex-row items-start justify-between gap-3">
         <View className="flex-1">
           <Text variant="title" numberOfLines={2}>

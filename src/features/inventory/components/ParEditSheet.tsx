@@ -5,7 +5,6 @@ import { BottomSheet, type BottomSheetRef } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
-import { useThemeColors } from "@/hooks/useThemeColors";
 import { getErrorMessage } from "@/lib/api-error";
 
 import {
@@ -45,8 +44,7 @@ function seedEdit(line: ParTemplateLine | null): ParLineEdit {
  * A single-line par editor in a bottom sheet, opened from the Item Details Par
  * row. Edits an existing scoped line (PATCH) or creates one for an item that has
  * no par here yet (POST), then micro-toasts and dismisses. The ParLineRow shows
- * no remove control here. The sheet paints on the app `background` so the
- * `bg-card` row stands out — matching the ParTemplateManager screen.
+ * no remove control here.
  */
 export function ParEditSheet({
   ref,
@@ -57,7 +55,6 @@ export function ParEditSheet({
   templateId,
   onClose,
 }: ParEditSheetProps) {
-  const colors = useThemeColors();
   const toast = useToast();
 
   const updateLine = useUpdateParLineMutation(orgId, unitId, templateId);
@@ -161,11 +158,7 @@ export function ParEditSheet({
   };
 
   return (
-    <BottomSheet
-      ref={ref}
-      backgroundStyle={{ backgroundColor: colors.background }}
-      onDismiss={reset}
-    >
+    <BottomSheet ref={ref} onDismiss={reset}>
       <View className="gap-4">
         <Text variant="title">
           {isCreate ? "Set par level" : "Edit par level"}
@@ -194,7 +187,7 @@ export function ParEditSheet({
           <View className="flex-1">
             <Button
               label="Cancel"
-              variant="secondary"
+              variant="tonal"
               disabled={saving}
               onPress={onCancel}
             />
