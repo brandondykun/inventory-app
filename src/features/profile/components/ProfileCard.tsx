@@ -1,7 +1,7 @@
 import { router } from "expo-router";
-import { Pencil } from "lucide-react-native";
 import { Pressable, View } from "react-native";
 
+import { EditIcon } from "@/components/icons";
 import { Text } from "@/components/ui/Text";
 import type { User } from "@/features/auth";
 import { useThemeColors } from "@/hooks/useThemeColors";
@@ -38,9 +38,9 @@ export function ProfileCard({ user }: { user: User | null }) {
         hitSlop={8}
         accessibilityRole="button"
         accessibilityLabel="Edit profile"
-        className="active:opacity-60 hover:opacity-70"
+        className="hover:opacity-70 active:opacity-60"
       >
-        <Pencil size={20} color={colors.textMuted} />
+        <EditIcon size={20} color={colors.textMuted} />
       </Pressable>
     </View>
   );

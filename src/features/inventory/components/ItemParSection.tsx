@@ -1,7 +1,7 @@
-import { ChevronRight } from "lucide-react-native";
 import { useRef } from "react";
 import { Pressable, View } from "react-native";
 
+import { EditIcon } from "@/components/icons";
 import { type BottomSheetRef } from "@/components/ui/BottomSheet";
 import { StatTile } from "@/components/ui/StatTile";
 import { Text } from "@/components/ui/Text";
@@ -54,7 +54,9 @@ export function ItemParSection({ item, orgId, unitId }: ItemParSectionProps) {
           <Text variant="bodySmall" tone="muted">
             Par level
           </Text>
-          <ChevronRight size={18} color={colors.textMuted} />
+          {/* Pencil, not a chevron: this card opens an edit sheet in place, and
+              a chevron would promise navigation to another screen. */}
+          <EditIcon size={16} color={colors.textMuted} />
         </View>
 
         {item.par !== null ? (

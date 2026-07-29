@@ -28,6 +28,7 @@ import {
   MapPin,
   MoreVertical,
   NotebookText,
+  Pencil,
   Ruler,
   Tag,
   TagPlus,
@@ -70,6 +71,10 @@ export const LocationIcon: AppIcon = MapPin;
 
 /** Header overflow ("kebab") menu — opens a screen's actions sheet. */
 export const OverflowMenuIcon: AppIcon = MoreVertical;
+
+/** Edit an existing record — on a button, a sheet action, or as the affordance
+ *  on a card that opens an editor. Never a chevron: that promises navigation. */
+export const EditIcon: AppIcon = Pencil;
 
 // Inventory status — par/expiration health surfaced on location cards
 // Both tiers share the trending-down glyph; color carries the urgency (red vs.

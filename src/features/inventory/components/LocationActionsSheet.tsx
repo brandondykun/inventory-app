@@ -1,7 +1,8 @@
-import { Pencil, Trash2 } from "lucide-react-native";
+import { Trash2 } from "lucide-react-native";
 import { useState, type Ref } from "react";
 import { View } from "react-native";
 
+import { EditIcon } from "@/components/icons";
 import { BottomSheet, type BottomSheetRef } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
@@ -96,7 +97,7 @@ export function LocationActionsSheet({
           <Button
             label={parent ? "Edit sub-unit" : "Edit location"}
             variant="tonal"
-            icon={<Pencil size={18} color={colors.textMain} />}
+            icon={<EditIcon size={18} color={colors.textMain} />}
             onPress={onEdit}
           />
           <Button
