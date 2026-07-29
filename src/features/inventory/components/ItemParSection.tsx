@@ -3,6 +3,7 @@ import { useRef } from "react";
 import { Pressable, View } from "react-native";
 
 import { type BottomSheetRef } from "@/components/ui/BottomSheet";
+import { StatTile } from "@/components/ui/StatTile";
 import { Text } from "@/components/ui/Text";
 import { useThemeColors } from "@/hooks/useThemeColors";
 
@@ -18,12 +19,14 @@ export interface ItemParSectionProps {
 }
 
 /**
- * The Item Details "Par level" card: a pressable row showing this item's min/par
- * (or "Set par level" when none exists yet) that opens the edit sheet. The
+ * The Item Details "Par level" card: a pressable card showing this item's min and
+ * par as labeled tiles (or "Set par level" when none exists yet) that opens the
+ * edit sheet. Uses the same `StatTile` treatment as the alert detail screen's
+ * condition hero, so the same two numbers read the same way in both places. The
  * template fetch resolves the exact scoped line (with its id + template id) that
- * the sheet PATCHes; while it loads the row stays non-pressable. The card's
- * displayed values come from the overview `item`, which the sheet's mutations
- * invalidate, so they refresh after a save.
+ * the sheet PATCHes; while it loads the card stays non-pressable. The displayed
+ * values come from the overview `item`, which the sheet's mutations invalidate,
+ * so they refresh after a save.
  */
 export function ItemParSection({ item, orgId, unitId }: ItemParSectionProps) {
   const colors = useThemeColors();
@@ -36,15 +39,7 @@ export function ItemParSection({ item, orgId, unitId }: ItemParSectionProps) {
     ) ?? null;
 
   const uom = item.unit_of_measure?.abbreviation ?? "";
-  const parText =
-    item.par !== null
-      ? [
-          item.min !== null ? `Min ${formatQty(item.min)}` : null,
-          `Par ${formatQty(item.par)}${uom ? ` ${uom}` : ""}`,
-        ]
-          .filter(Boolean)
-          .join(" · ")
-      : "Set par level";
+  const unit = uom ? ` ${uom}` : "";
 
   return (
     <>
@@ -53,21 +48,34 @@ export function ItemParSection({ item, orgId, unitId }: ItemParSectionProps) {
         accessibilityLabel="Edit par level"
         disabled={templateQuery.isPending}
         onPress={() => sheetRef.current?.present()}
-        className="mt-4 flex-row items-center justify-between rounded-brand-card border border-border bg-card px-4 py-3.5 active:opacity-70"
+        className="mt-4 rounded-brand-card border border-border bg-card p-4 active:opacity-70"
       >
-        <Text variant="body" tone="muted">
-          Par level
-        </Text>
-        <View className="flex-row items-center gap-1.5">
-          <Text
-            variant="body"
-            className="font-semibold"
-            tone={item.par !== null ? "default" : "muted"}
-          >
-            {parText}
+        <View className="flex-row items-center justify-between">
+          <Text variant="bodySmall" tone="muted">
+            Par level
           </Text>
           <ChevronRight size={18} color={colors.textMuted} />
         </View>
+
+        {item.par !== null ? (
+          // Min keeps its tile when unset so the pair stays a stable two-column
+          // grid, and so an absent min reads as something you can fill in rather
+          // than as a missing row.
+          <View className="mt-3 flex-row gap-3">
+            <StatTile
+              label="Min"
+              value={
+                item.min !== null ? `${formatQty(item.min)}${unit}` : "Not set"
+              }
+              muted={item.min === null}
+            />
+            <StatTile label="Par" value={`${formatQty(item.par)}${unit}`} />
+          </View>
+        ) : (
+          <Text variant="h4" tone="muted" className="mt-1">
+            Set par level
+          </Text>
+        )}
       </Pressable>
 
       <ParEditSheet

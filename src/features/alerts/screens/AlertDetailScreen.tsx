@@ -10,6 +10,7 @@ import {
   type AppIcon,
 } from "@/components/icons";
 import { Button } from "@/components/ui/Button";
+import { StatTile } from "@/components/ui/StatTile";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Text } from "@/components/ui/Text";
 import { useActiveOrganization } from "@/features/organizations/hooks";
@@ -180,13 +181,13 @@ function ConditionCard({ alert }: { alert: Alert }) {
         {alert.min_quantity != null || threshold != null ? (
           <View className="mt-4 flex-row gap-3">
             {alert.min_quantity != null ? (
-              <ThresholdTile
+              <StatTile
                 label="Min"
                 value={`${formatQty(alert.min_quantity)}${unit}`}
               />
             ) : null}
             {threshold != null ? (
-              <ThresholdTile
+              <StatTile
                 label="Par"
                 value={`${formatQty(alert.threshold_quantity as string)}${unit}`}
               />
@@ -211,24 +212,6 @@ function ConditionCard({ alert }: { alert: Alert }) {
           Lot {alert.lot_number}
         </Text>
       ) : null}
-    </View>
-  );
-}
-
-/**
- * A labeled tile for a threshold (Min / Par) in the condition hero. Larger and
- * higher-contrast than a pill so these key reference numbers stand out and read
- * at a glance. Renders side-by-side in an equal-width row.
- */
-function ThresholdTile({ label, value }: { label: string; value: string }) {
-  return (
-    <View className="flex-1 rounded-brand-input bg-surface-strong px-3 py-2.5">
-      <Text variant="overline" tone="muted">
-        {label}
-      </Text>
-      <Text variant="h4" className="mt-0.5">
-        {value}
-      </Text>
     </View>
   );
 }
