@@ -2,7 +2,20 @@ import { FlashList } from "@shopify/flash-list";
 import { Stack, useRouter } from "expo-router";
 import { Info, Search } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, View } from "react-native";
+import {
+  ActivityIndicator,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+  Pressable,
+  View,
+} from "react-native";
+import Animated, {
+  Extrapolation,
+  interpolate,
+  type SharedValue,
+  useAnimatedStyle,
+  useSharedValue,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AddItemIcon } from "@/components/icons";
@@ -31,23 +44,45 @@ function CatalogRowSeparator() {
   return <View className="h-px bg-border" />;
 }
 
+/** Scroll distance over which the hairline ramps from invisible to solid. */
+const HAIRLINE_FADE_DISTANCE = 48;
+
 /**
- * List header: the search field plus a result count. Defined at module scope and
- * passed to FlashList as an ELEMENT (not an inline component) so the input keeps
- * focus across keystrokes instead of remounting.
+ * The search field, pinned above the list rather than scrolling with it —
+ * FlashList v2 has no sticky-header support, so staying visible means living
+ * outside the list.
+ *
+ * The hairline only earns its keep once rows are passing underneath, so its
+ * opacity tracks scroll offset directly: absent at rest, fully drawn once the
+ * list has moved HAIRLINE_FADE_DISTANCE, and proportional in between, so it
+ * follows the finger rather than snapping at a threshold. It's a separate
+ * absolutely-positioned layer rather than a border on the bar itself, which
+ * keeps this a plain opacity animation instead of interpolating a color toward
+ * the background.
  */
-function CatalogListHeader({
-  count,
+function CatalogSearchBar({
   search,
   onSearchChange,
+  scrollY,
 }: {
-  count: number | undefined;
   search: string;
   onSearchChange: (value: string) => void;
+  scrollY: SharedValue<number>;
 }) {
   const colors = useThemeColors();
+  // Clamped, so over-scrolling past either end holds at 0 or 1 instead of
+  // inverting the fade on the top bounce.
+  const hairlineStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(
+      scrollY.value,
+      [0, HAIRLINE_FADE_DISTANCE],
+      [0, 1],
+      Extrapolation.CLAMP,
+    ),
+  }));
+
   return (
-    <View className="gap-3 px-4 pb-3 pt-4">
+    <View className="bg-background px-4 pb-3 pt-4">
       <TextInput
         icon={<Search size={18} color={colors.textMuted} />}
         value={search}
@@ -56,11 +91,35 @@ function CatalogListHeader({
         autoCapitalize="none"
         autoCorrect={false}
       />
-      {count !== undefined ? (
-        <Text variant="caption" tone="muted">
-          {count} {count === 1 ? "item" : "items"}
-        </Text>
-      ) : null}
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          {
+            position: "absolute",
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 1,
+            backgroundColor: colors.border,
+          },
+          hairlineStyle,
+        ]}
+      />
+    </View>
+  );
+}
+
+/**
+ * List header: the result count. Defined at module scope and passed to FlashList
+ * as an ELEMENT (not an inline component) so it doesn't remount per render.
+ */
+function CatalogListHeader({ count }: { count: number | undefined }) {
+  if (count === undefined) return null;
+  return (
+    <View className="px-4 py-3">
+      <Text variant="caption" tone="muted">
+        {count} {count === 1 ? "item" : "items"}
+      </Text>
     </View>
   );
 }
@@ -109,6 +168,28 @@ export function ItemCatalogScreen() {
     }
   };
 
+  // Feeds the search bar's hairline fade. A shared value rather than state: the
+  // offset changes every frame while scrolling, and this way the bar re-styles on
+  // the UI thread without re-rendering the screen or the list.
+  const scrollY = useSharedValue(0);
+  const handleScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    scrollY.value = event.nativeEvent.contentOffset.y;
+  };
+
+  // Tracked locally rather than read off itemsQuery.isRefetching: that flag also
+  // trips on background refetches the user didn't ask for, and it wouldn't wait
+  // on the units query. Rows resolve their unit label through the UoM map, so a
+  // pull refetches both or the labels stay stale.
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const onRefresh = async () => {
+    setIsRefreshing(true);
+    try {
+      await Promise.all([itemsQuery.refetch(), uomsQuery.refetch()]);
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
+
   const openItem = (item: Item) =>
     router.push({
       pathname: "/item-catalog/[itemId]",
@@ -149,6 +230,11 @@ export function ItemCatalogScreen() {
 
       {/* Bounded + centered so the list isn't a full-width column on web. */}
       <View className="w-full max-w-2xl flex-1 self-center">
+        <CatalogSearchBar
+          search={search}
+          onSearchChange={setSearch}
+          scrollY={scrollY}
+        />
         <FlashList
           data={items}
           keyExtractor={(item) => item.id}
@@ -167,8 +253,6 @@ export function ItemCatalogScreen() {
           ListHeaderComponent={
             <CatalogListHeader
               count={items.length > 0 ? totalCount : undefined}
-              search={search}
-              onSearchChange={setSearch}
             />
           }
           ListEmptyComponent={
@@ -206,6 +290,10 @@ export function ItemCatalogScreen() {
           }
           onEndReached={loadMore}
           onEndReachedThreshold={0.5}
+          onRefresh={onRefresh}
+          refreshing={isRefreshing}
+          onScroll={handleScroll}
+          scrollEventThrottle={16}
           // Top-anchored list that paginates at the bottom — MVCP would pin a
           // filtered item and scroll the search header off on clear.
           maintainVisibleContentPosition={{ disabled: true }}
