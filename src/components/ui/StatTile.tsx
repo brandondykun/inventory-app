@@ -10,12 +10,15 @@ type ToneStyle = {
   container: string;
   /** Value color, expressed as a `Text` tone. */
   text: "default" | "warning" | "success";
+  /** Label color. Tinted tiles carry the tone through the label too; the
+   *  untinted tile keeps the muted label so it stays a quiet caption. */
+  label: "muted" | "warning" | "success";
 };
 
 const toneStyles: Record<StatTileTone, ToneStyle> = {
-  neutral: { container: "bg-surface-strong", text: "default" },
-  warning: { container: "bg-warning-soft", text: "warning" },
-  success: { container: "bg-success-soft", text: "success" },
+  neutral: { container: "bg-surface-strong", text: "default", label: "muted" },
+  warning: { container: "bg-warning-soft", text: "warning", label: "warning" },
+  success: { container: "bg-success-soft", text: "success", label: "success" },
 };
 
 export interface StatTileProps {
@@ -48,7 +51,7 @@ export function StatTile({
     <View
       className={`flex-1 rounded-brand-input px-3 py-2.5 ${style.container}`}
     >
-      <Text variant="overline" tone="muted">
+      <Text variant="overline" tone={style.label}>
         {label}
       </Text>
       <Text variant="h4" tone={muted ? "muted" : style.text} className="mt-0.5">
