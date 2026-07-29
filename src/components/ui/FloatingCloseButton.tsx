@@ -96,7 +96,7 @@ export function FloatingCloseButton({
         accessibilityState={{ busy: loading, disabled: loading }}
         // `min-w` keeps the pill from collapsing to the spinner's width while
         // loading, so it doesn't visibly shrink mid-press.
-        className="min-w-[140px] flex-row items-center justify-center rounded-full bg-primary px-8 py-3 active:opacity-90"
+        className="min-w-[140px] flex-row items-center justify-center rounded-full border border-surface-strong bg-primary px-8 py-3 active:opacity-90"
         style={{
           shadowColor: "#000",
           shadowOpacity: 0.2,
