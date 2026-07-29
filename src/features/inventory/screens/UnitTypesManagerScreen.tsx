@@ -1,16 +1,20 @@
 import { FlashList } from "@shopify/flash-list";
 import { Stack } from "expo-router";
-import { Plus, Search } from "lucide-react-native";
+import { Plus } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { UnitTypeIcon } from "@/components/icons";
 import { Button } from "@/components/ui/Button";
+import {
+  StickySearchBar,
+  useSearchBarScrollFade,
+} from "@/components/ui/StickySearchBar";
 import { Text } from "@/components/ui/Text";
-import { TextInput } from "@/components/ui/TextInput";
 import { useActiveOrganization } from "@/features/organizations/hooks";
 import { useSubscriptionGate } from "@/features/organizations/use-subscription-gate";
+import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import { useThemeColors } from "@/hooks/useThemeColors";
 import { getErrorMessage } from "@/lib/api-error";
 
@@ -57,36 +61,17 @@ function UnitTypeRowSeparator() {
 }
 
 /**
- * List header: search field + result count. Defined at module scope and passed
- * as an ELEMENT so the input keeps focus across keystrokes (no remount).
+ * List header: the result count. The search field sits outside the list in a
+ * StickySearchBar. Defined at module scope and passed as an ELEMENT so it
+ * doesn't remount per render.
  */
-function UnitTypeListHeader({
-  count,
-  search,
-  placeholder,
-  onSearchChange,
-}: {
-  count: number | undefined;
-  search: string;
-  placeholder: string;
-  onSearchChange: (value: string) => void;
-}) {
-  const colors = useThemeColors();
+function UnitTypeListHeader({ count }: { count: number | undefined }) {
+  if (count === undefined) return null;
   return (
-    <View className="gap-3 px-4 pb-3 pt-4">
-      <TextInput
-        icon={<Search size={18} color={colors.textMuted} />}
-        value={search}
-        onChangeText={onSearchChange}
-        placeholder={placeholder}
-        autoCapitalize="none"
-        autoCorrect={false}
-      />
-      {count !== undefined ? (
-        <Text variant="caption" tone="muted">
-          {count} {count === 1 ? "type" : "types"}
-        </Text>
-      ) : null}
+    <View className="px-4 py-3">
+      <Text variant="caption" tone="muted">
+        {count} {count === 1 ? "type" : "types"}
+      </Text>
     </View>
   );
 }
@@ -138,7 +123,10 @@ export function UnitTypesManagerScreen({ level }: { level: UnitLevel }) {
     return () => clearTimeout(timer);
   }, [search]);
 
+  const { scrollY, listScrollProps } = useSearchBarScrollFade();
+
   const typesQuery = useUnitTypesQuery(orgId, level, debounced);
+  const refreshProps = usePullToRefresh(() => typesQuery.refetch());
   const types = useMemo(() => typesQuery.data?.results ?? [], [typesQuery.data]);
   const totalCount = typesQuery.data?.count ?? types.length;
 
@@ -167,6 +155,12 @@ export function UnitTypesManagerScreen({ level }: { level: UnitLevel }) {
       />
 
       <View className="w-full max-w-2xl flex-1 self-center">
+        <StickySearchBar
+          value={search}
+          onChangeText={setSearch}
+          placeholder={copy.searchPlaceholder}
+          scrollY={scrollY}
+        />
         <FlashList
           data={types}
           keyExtractor={(unitType) => unitType.id}
@@ -180,9 +174,6 @@ export function UnitTypesManagerScreen({ level }: { level: UnitLevel }) {
           ListHeaderComponent={
             <UnitTypeListHeader
               count={types.length > 0 ? totalCount : undefined}
-              search={search}
-              placeholder={copy.searchPlaceholder}
-              onSearchChange={setSearch}
             />
           }
           ListEmptyComponent={
@@ -213,6 +204,8 @@ export function UnitTypesManagerScreen({ level }: { level: UnitLevel }) {
           contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
+          {...refreshProps}
+          {...listScrollProps}
           // Top-anchored list. Creating a type inserts it and the refetch
           // re-sorts; FlashList's default maintainVisibleContentPosition would
           // keep the old top row anchored and scroll the search header

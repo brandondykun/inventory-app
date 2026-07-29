@@ -1,15 +1,19 @@
 import { FlashList } from "@shopify/flash-list";
 import { Stack } from "expo-router";
-import { Plus, Ruler, Search } from "lucide-react-native";
+import { Plus, Ruler } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/components/ui/Button";
+import {
+  StickySearchBar,
+  useSearchBarScrollFade,
+} from "@/components/ui/StickySearchBar";
 import { Text } from "@/components/ui/Text";
-import { TextInput } from "@/components/ui/TextInput";
 import { useActiveOrganization } from "@/features/organizations/hooks";
 import { useSubscriptionGate } from "@/features/organizations/use-subscription-gate";
+import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import { useThemeColors } from "@/hooks/useThemeColors";
 import { getErrorMessage } from "@/lib/api-error";
 
@@ -27,34 +31,17 @@ function UomRowSeparator() {
 }
 
 /**
- * List header: search field + result count. Defined at module scope and passed
- * as an ELEMENT so the input keeps focus across keystrokes (no remount).
+ * List header: the result count. The search field sits outside the list in a
+ * StickySearchBar. Defined at module scope and passed as an ELEMENT so it
+ * doesn't remount per render.
  */
-function UomListHeader({
-  count,
-  search,
-  onSearchChange,
-}: {
-  count: number | undefined;
-  search: string;
-  onSearchChange: (value: string) => void;
-}) {
-  const colors = useThemeColors();
+function UomListHeader({ count }: { count: number | undefined }) {
+  if (count === undefined) return null;
   return (
-    <View className="gap-3 px-4 pb-3 pt-4">
-      <TextInput
-        icon={<Search size={18} color={colors.textMuted} />}
-        value={search}
-        onChangeText={onSearchChange}
-        placeholder="Search units of measure"
-        autoCapitalize="none"
-        autoCorrect={false}
-      />
-      {count !== undefined ? (
-        <Text variant="caption" tone="muted">
-          {count} {count === 1 ? "unit" : "units"}
-        </Text>
-      ) : null}
+    <View className="px-4 py-3">
+      <Text variant="caption" tone="muted">
+        {count} {count === 1 ? "unit" : "units"}
+      </Text>
     </View>
   );
 }
@@ -102,7 +89,10 @@ export function UnitsOfMeasureScreen() {
     return () => clearTimeout(timer);
   }, [search]);
 
+  const { scrollY, listScrollProps } = useSearchBarScrollFade();
+
   const uomsQuery = useUnitsOfMeasureQuery(orgId, debounced);
+  const refreshProps = usePullToRefresh(() => uomsQuery.refetch());
   const uoms = useMemo(() => uomsQuery.data?.results ?? [], [uomsQuery.data]);
   const totalCount = uomsQuery.data?.count ?? uoms.length;
 
@@ -131,6 +121,12 @@ export function UnitsOfMeasureScreen() {
       />
 
       <View className="w-full max-w-2xl flex-1 self-center">
+        <StickySearchBar
+          value={search}
+          onChangeText={setSearch}
+          placeholder="Search units of measure"
+          scrollY={scrollY}
+        />
         <FlashList
           data={uoms}
           keyExtractor={(uom) => uom.id}
@@ -139,11 +135,7 @@ export function UnitsOfMeasureScreen() {
           )}
           ItemSeparatorComponent={UomRowSeparator}
           ListHeaderComponent={
-            <UomListHeader
-              count={uoms.length > 0 ? totalCount : undefined}
-              search={search}
-              onSearchChange={setSearch}
-            />
+            <UomListHeader count={uoms.length > 0 ? totalCount : undefined} />
           }
           ListEmptyComponent={
             uomsQuery.isPending && !!orgId ? (
@@ -175,6 +167,8 @@ export function UnitsOfMeasureScreen() {
           contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
+          {...refreshProps}
+          {...listScrollProps}
           // Top-anchored list. Creating a unit inserts it at the front and the
           // refetch re-sorts; FlashList's default maintainVisibleContentPosition
           // would keep the old top row anchored and scroll the search header
