@@ -60,16 +60,24 @@ export function ItemParSection({ item, orgId, unitId }: ItemParSectionProps) {
         {item.par !== null ? (
           // Min keeps its tile when unset so the pair stays a stable two-column
           // grid, and so an absent min reads as something you can fill in rather
-          // than as a missing row.
+          // than as a missing row. The tints carry the same meaning they do in
+          // stock status elsewhere — amber is the restock floor, green is the
+          // target — so an unset min stays untinted rather than claiming a
+          // threshold that doesn't exist.
           <View className="mt-3 flex-row gap-3">
             <StatTile
               label="Min"
               value={
                 item.min !== null ? `${formatQty(item.min)}${unit}` : "Not set"
               }
+              tone={item.min !== null ? "warning" : "neutral"}
               muted={item.min === null}
             />
-            <StatTile label="Par" value={`${formatQty(item.par)}${unit}`} />
+            <StatTile
+              label="Par"
+              value={`${formatQty(item.par)}${unit}`}
+              tone="success"
+            />
           </View>
         ) : (
           <Text variant="h4" tone="muted" className="mt-1">

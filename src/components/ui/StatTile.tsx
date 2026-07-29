@@ -2,12 +2,30 @@ import { View } from "react-native";
 
 import { Text } from "./Text";
 
+/** Color families a tile can carry, mapped to theme tokens below. */
+export type StatTileTone = "neutral" | "warning" | "success";
+
+type ToneStyle = {
+  /** Tinted tile background (semantic Tailwind class). */
+  container: string;
+  /** Value color, expressed as a `Text` tone. */
+  text: "default" | "warning" | "success";
+};
+
+const toneStyles: Record<StatTileTone, ToneStyle> = {
+  neutral: { container: "bg-surface-strong", text: "default" },
+  warning: { container: "bg-warning-soft", text: "warning" },
+  success: { container: "bg-success-soft", text: "success" },
+};
+
 export interface StatTileProps {
   label: string;
   value: string;
+  /** Tint family for the background + value. Defaults to the untinted fill. */
+  tone?: StatTileTone;
   /**
    * Render the value in the muted tone — for a placeholder like "Not set"
-   * rather than a real number.
+   * rather than a real number. Overrides the tone's value color.
    */
   muted?: boolean;
 }
@@ -18,13 +36,22 @@ export interface StatTileProps {
  * fine print. Takes `flex-1`, so a row of them shares the width evenly —
  * intended for a `flex-row gap-3` inside a card.
  */
-export function StatTile({ label, value, muted = false }: StatTileProps) {
+export function StatTile({
+  label,
+  value,
+  tone = "neutral",
+  muted = false,
+}: StatTileProps) {
+  const style = toneStyles[tone];
+
   return (
-    <View className="flex-1 rounded-brand-input bg-surface-strong px-3 py-2.5">
+    <View
+      className={`flex-1 rounded-brand-input px-3 py-2.5 ${style.container}`}
+    >
       <Text variant="overline" tone="muted">
         {label}
       </Text>
-      <Text variant="h4" tone={muted ? "muted" : "default"} className="mt-0.5">
+      <Text variant="h4" tone={muted ? "muted" : style.text} className="mt-0.5">
         {value}
       </Text>
     </View>
