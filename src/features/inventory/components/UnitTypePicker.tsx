@@ -4,7 +4,6 @@ import { ActivityIndicator, Pressable, View } from "react-native";
 
 import { UnitTypeIcon } from "@/components/icons";
 import { BottomSheet, type BottomSheetRef } from "@/components/ui/BottomSheet";
-import { Button } from "@/components/ui/Button";
 import { SelectableOption } from "@/components/ui/SelectableOption";
 import { Text } from "@/components/ui/Text";
 import { useThemeColors } from "@/hooks/useThemeColors";
@@ -24,9 +23,8 @@ export interface UnitTypePickerProps {
   /** Validation message from the form, shown under the field. */
   error?: string;
   /**
-   * Called after the picker sheet has closed so the caller can open the
-   * create-unit-type sheet — two bottom sheets shouldn't be open at once, so
-   * this fires on dismiss rather than immediately.
+   * Opens the caller's create-unit-type sheet. Fires immediately (not on
+   * dismiss) so that sheet can stack on top while this one closes behind it.
    */
   onCreateType: () => void;
 }
@@ -54,9 +52,6 @@ export function UnitTypePicker({
   const Noun = level === "sub" ? "Sub-unit type" : "Unit type";
   const nounPlural = `${noun}s`;
   const sheetRef = useRef<BottomSheetRef>(null);
-  // Set when the user taps "Create new unit type" so we can hand off to the
-  // create sheet only after this one has finished closing.
-  const requestCreateRef = useRef(false);
 
   const selected = unitTypes.find((type) => type.id === value);
   // Can't pick until the types have loaded successfully.
@@ -69,16 +64,14 @@ export function UnitTypePicker({
     sheetRef.current?.dismiss();
   };
 
+  // Open the create sheet on top (it stacks via stackBehavior="push", so it
+  // appears immediately), then close this one behind it. Waiting for the close
+  // animation to finish before presenting made the hand-off feel sluggish, and
+  // it leaves a single modal open either way — so dismissing the create sheet
+  // returns straight to the form rather than back through the picker.
   const requestCreateType = () => {
-    requestCreateRef.current = true;
+    onCreateType();
     sheetRef.current?.dismiss();
-  };
-
-  const handleDismiss = () => {
-    if (requestCreateRef.current) {
-      requestCreateRef.current = false;
-      onCreateType();
-    }
   };
 
   return (
@@ -128,11 +121,27 @@ export function UnitTypePicker({
         </Text>
       ) : null}
 
-      <BottomSheet ref={sheetRef} onDismiss={handleDismiss}>
-        <Text variant="h3" className="mb-4">
-          Select a {noun}
-        </Text>
-        <View className="mb-4 gap-2">
+      <BottomSheet ref={sheetRef}>
+        <View className="mb-4 flex-row items-center justify-between gap-3">
+          <Text variant="h3">Select a {noun}</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Create new ${noun}`}
+            onPress={requestCreateType}
+            hitSlop={8}
+            className="flex-row items-center gap-1 active:opacity-60"
+          >
+            <Plus size={16} color={colors.primary} />
+            <Text
+              variant="bodySmall"
+              className="font-semibold"
+              style={{ color: colors.primary }}
+            >
+              Create new {noun}
+            </Text>
+          </Pressable>
+        </View>
+        <View className="gap-2">
           {unitTypes.map((type) => (
             <SelectableOption
               key={type.id}
@@ -144,12 +153,6 @@ export function UnitTypePicker({
             />
           ))}
         </View>
-        <Button
-          label={`Create new ${noun}`}
-          variant="tonal"
-          icon={<Plus size={18} color={colors.textMain} />}
-          onPress={requestCreateType}
-        />
       </BottomSheet>
     </View>
   );

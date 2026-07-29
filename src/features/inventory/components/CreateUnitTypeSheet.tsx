@@ -113,6 +113,10 @@ export function CreateUnitTypeSheet({
       // has no way to blur a focused field.
       scrollable
       topInset={insets.top}
+      // Stack on top of the unit-type picker rather than replacing it, so this
+      // sheet can open while the picker closes behind it (matching
+      // CreateItemSheet / CreateUomSheet).
+      stackBehavior="push"
       onDismiss={handleDismiss}
       keyboardBehavior="interactive"
       keyboardBlurBehavior="restore"
