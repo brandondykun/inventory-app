@@ -7,7 +7,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BottomSheet, type BottomSheetRef } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
-import { SelectableOption } from "@/components/ui/SelectableOption";
 import { Switch } from "@/components/ui/Switch";
 import { Text } from "@/components/ui/Text";
 import { TextInput } from "@/components/ui/TextInput";
@@ -19,6 +18,7 @@ import { useCreateItemMutation } from "../mutations";
 import { useUnitsOfMeasureQuery } from "../queries";
 import { createItemSchema, type CreateItemInput } from "../schemas";
 import type { Item } from "../types";
+import { UomPicker } from "./UomPicker";
 
 export interface CreateItemSheetRef {
   present: () => void;
@@ -33,8 +33,9 @@ export interface CreateItemSheetProps {
 /**
  * Bottom sheet to create a catalog item inline while stocking. Minimal fields:
  * name, tracks-expiration, and an optional default unit chosen from the org's
- * existing units (new units are created from the stocking form's unit picker,
- * so only one bottom sheet is ever open at a time).
+ * existing units via the shared UomPicker (creation disabled — new units come
+ * from the stocking form's picker, which keeps this stack at most two sheets
+ * deep even when opened from the ItemPicker).
  */
 export function CreateItemSheet({
   ref,
@@ -123,41 +124,55 @@ export function CreateItemSheet({
               error={formState.errors.name?.message}
               placeholder="e.g. Gauze 4x4"
               autoCapitalize="words"
-              autoFocus
+              // Deliberately NOT autoFocus (same call as CreateUnitTypeSheet):
+              // the keyboard coming up during the sheet's present animation —
+              // before its container layout is calculated — leaves gorhom's
+              // `interactive` reposition working off stale geometry, and every
+              // later show then computes no movement, so the keyboard covers the
+              // sheet with no way to shift it. Sheets that let the user tap a
+              // field when ready (EditUomSheet) adjust correctly.
               returnKeyType="next"
             />
           )}
         />
 
-        {/* Optional default unit — existing units only. */}
+        {/* Optional default unit — existing units only, chosen in the picker's
+            own sheet so this form stays a fixed height however many units the
+            org has. With no units at all there'd be nothing to open, so keep the
+            plain hint instead. */}
         <Controller
           control={control}
           name="defaultUom"
-          render={({ field: { onChange, value } }) => (
-            <View className="gap-2">
-              <Text variant="label" tone="muted">
-                Default unit (optional)
-              </Text>
-              {uoms.length === 0 ? (
+          render={({ field: { onChange, value } }) =>
+            !uomsQuery.isPending && !uomsQuery.isError && uoms.length === 0 ? (
+              <View className="gap-2">
+                <Text variant="label" tone="muted">
+                  Default unit (optional)
+                </Text>
                 <Text variant="bodySmall" tone="muted">
                   No units yet — you can pick or add one when you set the
                   quantity.
                 </Text>
-              ) : (
-                <View className="gap-2">
-                  {uoms.map((uom) => (
-                    <SelectableOption
-                      key={uom.id}
-                      selected={uom.id === value}
-                      onPress={() => onChange(uom.id === value ? "" : uom.id)}
-                      title={uom.name}
-                      description={uom.abbreviation || undefined}
-                    />
-                  ))}
-                </View>
-              )}
-            </View>
-          )}
+              </View>
+            ) : (
+              <UomPicker
+                orgId={orgId}
+                value={value}
+                onChange={onChange}
+                unitsOfMeasure={uoms}
+                isPending={uomsQuery.isPending}
+                isError={uomsQuery.isError}
+                label="Default unit (optional)"
+                placeholder="No default unit"
+                clearable
+                clearLabel="No default unit"
+                // New units are created from the stocking form's unit picker;
+                // offering it here would stack a fourth sheet on the ItemPicker
+                // → CreateItemSheet path.
+                allowCreate={false}
+              />
+            )
+          }
         />
 
         {/* Tracks expiration toggle. */}
