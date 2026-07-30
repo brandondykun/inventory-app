@@ -1,5 +1,10 @@
 import { z } from "zod";
 
+/** A decimal-string quantity that is a real number, zero or greater. Declared
+ *  here (not next to `parLineSchema`) because `stockAdjustmentSchema` below
+ *  reads it at module-evaluation time — a later `const` would be in its TDZ. */
+const nonNegative = (v: string) => Number.isFinite(Number(v)) && Number(v) >= 0;
+
 /**
  * The shared unit form — create location, create subdivision, and edit either.
  * `unitType` holds a `UnitType` UUID and is required (the product categorizes
@@ -31,6 +36,10 @@ export type CreateUnitTypeInput = z.infer<typeof createUnitTypeSchema>;
  * pre-filled from the item's default when the item has one). `tracksExpiration`
  * is derived from the selected item, not user-entered; when true an
  * `expirationDate` is required — mirroring the API's server-side rule.
+ * `par`/`min` are the optional par level for this item at this location: both
+ * blank means "no par write". `hasExistingPar` is derived from the unit's par
+ * template (not user-entered) and makes `par` required, since a prefilled par
+ * cannot be blanked away from this form.
  */
 export const stockAdjustmentSchema = z
   .object({
@@ -46,6 +55,15 @@ export const stockAdjustmentSchema = z
     unitOfMeasure: z.string().min(1, "Select a unit"),
     tracksExpiration: z.boolean(),
     expirationDate: z.date().nullable(),
+    par: z
+      .string()
+      .trim()
+      .refine((v) => v === "" || nonNegative(v), "Must be zero or greater"),
+    min: z
+      .string()
+      .trim()
+      .refine((v) => v === "" || nonNegative(v), "Must be zero or greater"),
+    hasExistingPar: z.boolean(),
   })
   .superRefine((val, ctx) => {
     if (val.tracksExpiration && !val.expirationDate) {
@@ -53,6 +71,23 @@ export const stockAdjustmentSchema = z
         code: z.ZodIssueCode.custom,
         path: ["expirationDate"],
         message: "Expiration date is required for this item",
+      });
+    }
+    // Par is conditionally required: the API needs a target for any par line, so
+    // a min alone is incomplete, and blanking a prefilled par would ask us to
+    // delete the line — which only the Par Template manager does.
+    if (val.par === "" && (val.min !== "" || val.hasExistingPar)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["par"],
+        message: "Enter a target quantity",
+      });
+    }
+    if (val.par !== "" && val.min !== "" && Number(val.min) > Number(val.par)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["min"],
+        message: "Cannot exceed the target quantity",
       });
     }
   });
@@ -90,8 +125,6 @@ export type CreateUomInput = z.infer<typeof createUomSchema>;
  * and, when set, must be zero or greater and not exceed `par` (mirroring the
  * API's `min ≤ par` rule). Quantities are decimal strings.
  */
-const nonNegative = (v: string) => Number.isFinite(Number(v)) && Number(v) >= 0;
-
 export const parLineSchema = z
   .object({
     item: z.string().min(1, "Select an item"),

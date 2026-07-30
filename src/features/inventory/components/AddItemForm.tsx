@@ -38,6 +38,9 @@ const EMPTY: StockAdjustmentInput = {
   unitOfMeasure: "",
   tracksExpiration: false,
   expirationDate: null,
+  par: "",
+  min: "",
+  hasExistingPar: false,
 };
 
 /** The stocking form: pick/create an item, set quantity + unit, and (when the

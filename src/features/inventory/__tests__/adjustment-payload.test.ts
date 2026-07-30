@@ -18,6 +18,9 @@ describe("buildAdjustmentPayload", () => {
     unitOfMeasure: "uom-1",
     tracksExpiration: false,
     expirationDate: null as Date | null,
+    par: "",
+    min: "",
+    hasExistingPar: false,
   };
 
   it("builds an add payload without expiration when the item does not track it", () => {

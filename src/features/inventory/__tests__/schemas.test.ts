@@ -11,6 +11,9 @@ const base = {
   unitOfMeasure: "uom-1",
   tracksExpiration: false,
   expirationDate: null as Date | null,
+  par: "",
+  min: "",
+  hasExistingPar: false,
 };
 
 describe("stockAdjustmentSchema", () => {
@@ -48,6 +51,76 @@ describe("stockAdjustmentSchema", () => {
   it("rejects a missing item", () => {
     expect(
       stockAdjustmentSchema.safeParse({ ...base, item: "" }).success,
+    ).toBe(false);
+  });
+
+  it("accepts an add with no par or min", () => {
+    expect(stockAdjustmentSchema.safeParse(base).success).toBe(true);
+  });
+
+  it("accepts an add with both par and min", () => {
+    const result = stockAdjustmentSchema.safeParse({
+      ...base,
+      par: "10",
+      min: "4",
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it("accepts a par with no min", () => {
+    expect(
+      stockAdjustmentSchema.safeParse({ ...base, par: "10" }).success,
+    ).toBe(true);
+  });
+
+  it("requires a par when a min is entered", () => {
+    const result = stockAdjustmentSchema.safeParse({ ...base, min: "4" });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues[0].path).toEqual(["par"]);
+      expect(result.error.issues[0].message).toBe("Enter a target quantity");
+    }
+  });
+
+  it("requires a par when the item already has a par line here", () => {
+    const result = stockAdjustmentSchema.safeParse({
+      ...base,
+      hasExistingPar: true,
+    });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues[0].path).toEqual(["par"]);
+    }
+  });
+
+  it("rejects a min above the par", () => {
+    const result = stockAdjustmentSchema.safeParse({
+      ...base,
+      par: "5",
+      min: "6",
+    });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues[0].path).toEqual(["min"]);
+      expect(result.error.issues[0].message).toBe(
+        "Cannot exceed the target quantity",
+      );
+    }
+  });
+
+  it("accepts a min equal to the par", () => {
+    expect(
+      stockAdjustmentSchema.safeParse({ ...base, par: "5", min: "5" }).success,
+    ).toBe(true);
+  });
+
+  it.each(["-1", "abc"])("rejects par %p", (par) => {
+    expect(stockAdjustmentSchema.safeParse({ ...base, par }).success).toBe(false);
+  });
+
+  it.each(["-1", "abc"])("rejects min %p", (min) => {
+    expect(
+      stockAdjustmentSchema.safeParse({ ...base, par: "10", min }).success,
     ).toBe(false);
   });
 });
