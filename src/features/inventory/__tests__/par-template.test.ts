@@ -2,6 +2,7 @@ import {
   buildParLinePayload,
   diffParLines,
   formatQuantity,
+  resolveParWrite,
   stepQuantity,
 } from "../par-template";
 
@@ -105,5 +106,119 @@ describe("buildParLinePayload", () => {
       par_quantity: "10",
       min_quantity: null,
     });
+  });
+});
+
+describe("resolveParWrite", () => {
+  const base = {
+    item: "item-1",
+    unitOfMeasure: "uom-1",
+    par: "",
+    min: "",
+    existingLine: null,
+  };
+
+  const line = {
+    id: "line-1",
+    par_quantity: "10.00",
+    min_quantity: "4.00" as string | null,
+  };
+
+  it("writes nothing when there is no par and no existing line", () => {
+    expect(resolveParWrite(base)).toEqual({ kind: "none" });
+  });
+
+  it("creates a line from a par alone", () => {
+    expect(resolveParWrite({ ...base, par: " 10 " })).toEqual({
+      kind: "create",
+      payload: {
+        item: "item-1",
+        unit_of_measure: "uom-1",
+        par_quantity: "10",
+        min_quantity: null,
+      },
+    });
+  });
+
+  it("creates a line with both quantities", () => {
+    expect(resolveParWrite({ ...base, par: "10", min: "4" })).toEqual({
+      kind: "create",
+      payload: {
+        item: "item-1",
+        unit_of_measure: "uom-1",
+        par_quantity: "10",
+        min_quantity: "4",
+      },
+    });
+  });
+
+  it("writes nothing when prefilled values are untouched", () => {
+    expect(
+      resolveParWrite({ ...base, par: "10", min: "4", existingLine: line }),
+    ).toEqual({ kind: "none" });
+  });
+
+  it("sends only the changed par", () => {
+    expect(
+      resolveParWrite({ ...base, par: "12", min: "4", existingLine: line }),
+    ).toEqual({
+      kind: "update",
+      lineId: "line-1",
+      payload: { par_quantity: "12" },
+    });
+  });
+
+  it("sends only the changed min", () => {
+    expect(
+      resolveParWrite({ ...base, par: "10", min: "6", existingLine: line }),
+    ).toEqual({
+      kind: "update",
+      lineId: "line-1",
+      payload: { min_quantity: "6" },
+    });
+  });
+
+  it("clears the min when the field is blanked", () => {
+    expect(
+      resolveParWrite({ ...base, par: "10", min: "", existingLine: line }),
+    ).toEqual({
+      kind: "update",
+      lineId: "line-1",
+      payload: { min_quantity: null },
+    });
+  });
+
+  it("does not clear a min that was already null", () => {
+    expect(
+      resolveParWrite({
+        ...base,
+        par: "10",
+        min: "",
+        existingLine: { ...line, min_quantity: null },
+      }),
+    ).toEqual({ kind: "none" });
+  });
+
+  it("sets a min on a line that had none", () => {
+    expect(
+      resolveParWrite({
+        ...base,
+        par: "10",
+        min: "4",
+        existingLine: { ...line, min_quantity: null },
+      }),
+    ).toEqual({
+      kind: "update",
+      lineId: "line-1",
+      payload: { min_quantity: "4" },
+    });
+  });
+
+  it("treats a blank par on an existing line as no par change", () => {
+    // The schema blocks this before submit; the helper stays defensive rather
+    // than inventing a par or deleting the line.
+    expect(
+      resolveParWrite({ ...base, par: "", min: "4", existingLine: line }),
+    ).toEqual({ kind: "none" });
   });
 });

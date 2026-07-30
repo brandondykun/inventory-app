@@ -81,3 +81,62 @@ export function diffParLines(
   }
   return changes;
 }
+
+/**
+ * The one par write a stocking submit should make, if any. Blank par means "no
+ * par intent" (the schema already rejects a min without a par). With an existing
+ * line the comparison is numeric — "10" vs "10.00" is not a change — and only
+ * changed fields are sent, so prefilled values the user never touched produce
+ * `none` rather than a pointless PATCH.
+ *
+ * Unlike `diffParLines`, a blank min here means null (clear the threshold), not
+ * zero: the manager's steppers can't be blank, but this form's field can.
+ */
+export type ParWriteIntent =
+  | { kind: "none" }
+  | { kind: "create"; payload: CreateParLineRequest }
+  | { kind: "update"; lineId: string; payload: UpdateParLineRequest };
+
+export function resolveParWrite(params: {
+  item: string;
+  unitOfMeasure: string;
+  par: string;
+  min: string;
+  existingLine: Pick<
+    ParTemplateLine,
+    "id" | "par_quantity" | "min_quantity"
+  > | null;
+}): ParWriteIntent {
+  const { item, unitOfMeasure, existingLine } = params;
+  const par = params.par.trim();
+  const min = params.min.trim();
+
+  if (!existingLine) {
+    if (par === "") return { kind: "none" };
+    return {
+      kind: "create",
+      payload: {
+        item,
+        unit_of_measure: unitOfMeasure,
+        par_quantity: par,
+        min_quantity: min === "" ? null : min,
+      },
+    };
+  }
+
+  const payload: UpdateParLineRequest = {};
+  if (par !== "" && Number(par) !== Number(existingLine.par_quantity)) {
+    payload.par_quantity = par;
+  }
+  if (min === "") {
+    if (existingLine.min_quantity !== null) payload.min_quantity = null;
+  } else if (
+    existingLine.min_quantity === null ||
+    Number(min) !== Number(existingLine.min_quantity)
+  ) {
+    payload.min_quantity = min;
+  }
+
+  if (Object.keys(payload).length === 0) return { kind: "none" };
+  return { kind: "update", lineId: existingLine.id, payload };
+}
