@@ -115,12 +115,14 @@ export function resolveParWrite(params: {
     if (par === "") return { kind: "none" };
     return {
       kind: "create",
-      payload: {
+      // buildParLinePayload trims internally, so pass the raw (untrimmed)
+      // values rather than the already-trimmed `par`/`min` above.
+      payload: buildParLinePayload({
         item,
-        unit_of_measure: unitOfMeasure,
-        par_quantity: par,
-        min_quantity: min === "" ? null : min,
-      },
+        unitOfMeasure,
+        par: params.par,
+        min: params.min,
+      }),
     };
   }
 

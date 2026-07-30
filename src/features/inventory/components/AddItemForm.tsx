@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { View } from "react-native";
 
@@ -18,7 +18,7 @@ import {
 import { formatQuantity, resolveParWrite } from "../par-template";
 import { useUnitParTemplateQuery, useUnitsOfMeasureQuery } from "../queries";
 import { stockAdjustmentSchema, type StockAdjustmentInput } from "../schemas";
-import type { Item, ParTemplateLine } from "../types";
+import type { Item } from "../types";
 import { ExpirationDateField } from "./ExpirationDateField";
 import { ItemPicker } from "./ItemPicker";
 import { UomPicker } from "./UomPicker";
@@ -65,7 +65,18 @@ export function AddItemForm({ orgId, unitId, onAdded }: AddItemFormProps) {
   // already has here (one unpaginated fetch, cached and invalidated by the par
   // mutations below).
   const templateQuery = useUnitParTemplateQuery(orgId, unitId);
-  const [existingLine, setExistingLine] = useState<ParTemplateLine | null>(null);
+  // Derived, not snapshotted: the template refetch after a par write lands
+  // asynchronously, so a value captured at item-selection time can be stale by
+  // submit — and a stale null would POST a duplicate instead of PATCHing.
+  const existingLine = useMemo(
+    () =>
+      selectedItem
+        ? (templateQuery.data?.lines.find(
+            (l) => l.item === selectedItem.id && l.scope_unit === unitId,
+          ) ?? null)
+        : null,
+    [selectedItem, templateQuery.data, unitId],
+  );
   // A par write that failed *after* the stock add succeeded — surfaced inline
   // rather than thrown away, since the stock really was added.
   const [parWarning, setParWarning] = useState<string | null>(null);
@@ -90,6 +101,8 @@ export function AddItemForm({ orgId, unitId, onAdded }: AddItemFormProps) {
   // behaviour and pre-fills its default unit.
   const applyItem = (item: Item) => {
     setSelectedItem(item);
+    // A par failure from a previous add no longer applies to this new pick.
+    setParWarning(null);
     setValue("item", item.id, { shouldValidate: true, shouldDirty: true });
     setValue("tracksExpiration", item.tracks_expiration, {
       shouldValidate: true,
@@ -109,7 +122,6 @@ export function AddItemForm({ orgId, unitId, onAdded }: AddItemFormProps) {
       templateQuery.data?.lines.find(
         (l) => l.item === item.id && l.scope_unit === unitId,
       ) ?? null;
-    setExistingLine(line);
     setValue("hasExistingPar", line !== null, { shouldValidate: true });
     setValue("par", line ? formatQuantity(line.par_quantity) : "", {
       shouldValidate: true,
@@ -177,7 +189,6 @@ export function AddItemForm({ orgId, unitId, onAdded }: AddItemFormProps) {
     // form invites a second one.
     reset(EMPTY);
     setSelectedItem(null);
-    setExistingLine(null);
     toast.show({ variant: "success", message: "Added!", size: "micro" });
   });
 
