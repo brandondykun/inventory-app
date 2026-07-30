@@ -124,7 +124,12 @@ export function CreateUomSheet({ ref, orgId, onCreated }: CreateUomSheetProps) {
               error={formState.errors.name?.message}
               placeholder="e.g. Each, Box, Case"
               autoCapitalize="words"
-              autoFocus
+              // Deliberately NOT autoFocus (same call as CreateItemSheet /
+              // CreateUnitTypeSheet): the keyboard coming up during the sheet's
+              // present animation — before its container layout is calculated —
+              // leaves gorhom's `interactive` reposition working off stale
+              // geometry, and every later show then computes no movement, so the
+              // keyboard covers the sheet with no way to shift it.
               returnKeyType="next"
             />
           )}
