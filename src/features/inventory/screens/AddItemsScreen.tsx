@@ -67,14 +67,11 @@ export function AddItemsScreen() {
             keyboardShouldPersistTaps="handled"
             automaticallyAdjustKeyboardInsets
           >
-            <View className="gap-1">
-              <Text variant="h3">Add items</Text>
-              {name ? (
-                <Text tone="muted">Stocking {name}</Text>
-              ) : (
-                <Text tone="muted">Add items to this location.</Text>
-              )}
-            </View>
+            {/* No "Add items" heading — the nav header already carries that title. The
+                location name is not in the nav title, so it stays as one muted line. */}
+            <Text tone="muted">
+              {name ? `Stocking ${name}` : "Add items to this location."}
+            </Text>
 
             <AddItemForm
               orgId={orgId}
@@ -100,8 +97,9 @@ export function AddItemsScreen() {
                         </Text>
                         <Text variant="bodySmall" tone="muted">
                           {entry.quantity} {entry.unitAbbreviation}
-                          {entry.expirationDate
-                            ? ` · exp ${entry.expirationDate}`
+                          {entry.expirationDate ? ` · exp ${entry.expirationDate}` : ""}
+                          {entry.par
+                            ? ` · par ${entry.par}${entry.min ? ` / min ${entry.min}` : ""}`
                             : ""}
                         </Text>
                       </View>
