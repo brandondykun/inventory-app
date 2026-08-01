@@ -99,7 +99,7 @@ export function CreateTitleSheet({ ref, orgId }: CreateTitleSheetProps) {
           <View className="flex-1 gap-1">
             <Text variant="h3">Add title</Text>
             <Text variant="bodySmall" tone="muted">
-              A label members can hold, like &quot;EMT&quot; or &quot;Paramedic&quot;.
+              A label members can hold, like “EMT” or “Paramedic”.
             </Text>
           </View>
           <Pressable
@@ -133,7 +133,7 @@ export function CreateTitleSheet({ ref, orgId }: CreateTitleSheetProps) {
         />
 
         <Callout>
-          Titles are descriptive only — they don&apos;t grant any permissions.
+          Titles are descriptive only — they don’t grant any permissions.
         </Callout>
 
         {submitError ? (
