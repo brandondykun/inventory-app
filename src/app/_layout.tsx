@@ -19,6 +19,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ModalCloseButton } from "@/components/ui/ModalCloseButton";
 import { ToastProvider } from "@/components/ui/Toast";
 import { AuthProvider, useAuth } from "@/features/auth";
+import { resolveActiveOrganization } from "@/features/organizations/active-organization";
 import { OrganizationGateError } from "@/features/organizations/components/OrganizationGateError";
 import {
   useOrganizationsQuery,
@@ -28,6 +29,10 @@ import { useNavigationTheme } from "@/hooks/useNavigationTheme";
 import { useThemeColors } from "@/hooks/useThemeColors";
 import { useThemeSync } from "@/hooks/useThemeSync";
 import { queryClient } from "@/lib/query-client";
+import {
+  useSelectedOrganizationHydrated,
+  useSelectedOrganizationStore,
+} from "@/stores/selected-organization-store";
 import { PaperDarkTheme, PaperLightTheme } from "@/theme/paper-theme";
 import { BrandTokens, type ColorPalette } from "@/theme/theme-tokens";
 
@@ -127,10 +132,21 @@ function RootNavigator() {
   // the active org is known — populating the cache app-wide before any screen
   // needs to gate a create. `enabled: !!orgId` keeps it idle until then, and it
   // deliberately does NOT gate `ready` below, so it loads in the background and
-  // never delays app entry. (Multi-org: first org is active — see
-  // `useActiveOrganization`.) Any later `useEntitlements()` reads this cache.
-  const orgId = orgQuery.data?.results[0]?.id;
-  useSubscriptionQuery(orgId);
+  // never delays app entry. Any later `useEntitlements()` reads this cache.
+  //
+  // Resolved the same way `useActiveOrganization` does — persisted selection
+  // first, first org as fallback — so multi-org users warm the subscription for
+  // the org they'll actually land on. Held until the selection has rehydrated,
+  // otherwise the provisional first-org id would warm the wrong cache entry.
+  // (Calling `useActiveOrganization` here instead would enable the org query
+  // while signed out, defeating the guard above.)
+  const selectedOrgId = useSelectedOrganizationStore((s) => s.selectedOrgId);
+  const orgHydrated = useSelectedOrganizationHydrated();
+  const activeOrg = resolveActiveOrganization(
+    orgQuery.data?.results,
+    selectedOrgId,
+  );
+  useSubscriptionQuery(orgHydrated ? activeOrg?.id : undefined);
 
   // Hold the splash until the session/theme are restored AND — when signed in —
   // the org-existence check has resolved, so onboarding never flashes before an

@@ -1,9 +1,33 @@
+/**
+ * The requesting user's org-wide role. Ranked: `member` < `admin` < `owner`,
+ * and `owner` is a strict superset of `admin` (the backend guarantees an owner
+ * always also holds an admin membership), so privilege checks compare rank —
+ * see `permissions.ts`.
+ *
+ * Backend shape, worth knowing: `owner` isn't a stored role. The membership row
+ * holds only `admin`/`member`; ownership is a separate FK on the organization,
+ * and the API presents the two as this one enum. It means an ownership transfer
+ * changes `my_role` for two users without either membership row changing —
+ * which is why realtime updates refetch rather than apply a delta.
+ */
+export type OrgRole = "owner" | "admin" | "member";
+
 /** An organization — the top-level workspace every location/item belongs to. */
 export interface Organization {
   id: string; // UUID
   name: string;
   description: string;
   owner: string; // UUID of the owner user
+  /**
+   * The requesting user's role in *this* org. Required and non-nullable on
+   * every response that returns an organization — list, detail, create, update,
+   * and transfer-ownership — so a cached org can be refreshed from any of them.
+   *
+   * `permissions.ts` still handles `undefined` because callers reach this
+   * through `useActiveOrganization().role`, which is undefined whenever no org
+   * is resolved yet (loading, error, or no memberships).
+   */
+  my_role: OrgRole;
   default_expiration_warning_days: number;
   created_at: string; // ISO 8601
   updated_at: string; // ISO 8601
