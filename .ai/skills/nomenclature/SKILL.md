@@ -63,8 +63,8 @@ import { ItemIcon } from "@/components/icons";
 | At par (healthy) | `AtParIcon` | `CircleCheck` |
 | No items (empty location) | `NoItemsIcon` | `TagX` (shared with remove-item) |
 | Team members | `MembersIcon` | `Users` |
-| Plan / billing | `PlanIcon` | `Award` |
 | Title (member title) | `TitleIcon` | `IdCard` |
+| Plan / billing | `PlanIcon` | `Award` |
 | Sub-unit type | `UnitTypeIcon` | `Box` |
 | Unit of measure | `UnitOfMeasureIcon` | `Ruler` |
 
