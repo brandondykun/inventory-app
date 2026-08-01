@@ -43,7 +43,7 @@ const ROWS: RowConfig[] = [
   { key: "units_of_measure", resource: "units_of_measure", label: "Units of measure", subtitle: "Tap to manage", Icon: UnitOfMeasureIcon },
 ];
 
-/** The "Plan usage" section: four resource rows fed by the subscription. */
+/** The "Plan usage" section: five resource rows fed by the subscription. */
 export function PlanUsageSection({
   subscription,
   onManageMembers,

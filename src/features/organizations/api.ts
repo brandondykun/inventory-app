@@ -52,8 +52,9 @@ export async function fetchAlertSummary(orgId: string): Promise<AlertSummary> {
  * List an organization's titles (paginated, ordered by name). `search` is a
  * case-insensitive substring match on the name, sent only when non-empty.
  *
- * `page_size: 100` rather than paging: titles are plan-capped, so one page
- * covers every org — the same call shape as `fetchUnitTypes`.
+ * `page_size: 100` rather than paging: one page covers every plan-capped org
+ * — the same call shape as `fetchUnitTypes`. An unlimited plan (no cap) with
+ * more than 100 titles would need real paging; this doesn't handle that.
  */
 export async function fetchTitles(
   orgId: string,

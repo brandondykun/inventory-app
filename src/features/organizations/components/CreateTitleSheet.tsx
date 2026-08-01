@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/Button";
 import { Callout } from "@/components/ui/Callout";
 import { Text } from "@/components/ui/Text";
 import { TextInput } from "@/components/ui/TextInput";
+import { useToast } from "@/components/ui/Toast";
 import { useThemeColors } from "@/hooks/useThemeColors";
 import { getErrorMessage, getFieldErrors } from "@/lib/api-error";
 
@@ -38,6 +39,7 @@ export interface CreateTitleSheetProps {
 export function CreateTitleSheet({ ref, orgId }: CreateTitleSheetProps) {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
+  const toast = useToast();
   const sheetRef = useRef<BottomSheetRef>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const createMutation = useCreateTitleMutation(orgId);
@@ -61,7 +63,10 @@ export function CreateTitleSheet({ ref, orgId }: CreateTitleSheetProps) {
       createMutation.mutate(
         { name: values.name.trim() },
         {
-          onSuccess: () => sheetRef.current?.dismiss(),
+          onSuccess: () => {
+            sheetRef.current?.dismiss();
+            toast.show({ variant: "success", message: "Added", size: "micro" });
+          },
           onError: (error) => {
             const message = getFieldErrors(error).name;
             if (message) setError("name", { message });
