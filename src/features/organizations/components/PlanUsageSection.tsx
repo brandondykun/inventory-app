@@ -5,6 +5,7 @@ import {
   ItemIcon,
   LocationIcon,
   MembersIcon,
+  TitleIcon,
   UnitOfMeasureIcon,
   type AppIcon,
 } from "@/components/icons";
@@ -18,6 +19,7 @@ import { PlanUsageRow } from "./PlanUsageRow";
 interface PlanUsageSectionProps {
   subscription: Subscription;
   onManageMembers: () => void;
+  onManageTitles: () => void;
   onManageLocations: () => void;
   onManageItems: () => void;
   onManageUnitsOfMeasure: () => void;
@@ -35,6 +37,7 @@ interface RowConfig {
 // pooled limit, which a flat per-resource row can't represent honestly.
 const ROWS: RowConfig[] = [
   { key: "members", resource: "members", label: "Team members", subtitle: "Tap to manage", Icon: MembersIcon },
+  { key: "titles", resource: "titles", label: "Titles", subtitle: "Tap to manage", Icon: TitleIcon },
   { key: "locations", resource: "locations", label: "Locations", subtitle: "Tap to manage", Icon: LocationIcon },
   { key: "items", resource: "items", label: "Items", subtitle: "Tap to manage", Icon: ItemIcon },
   { key: "units_of_measure", resource: "units_of_measure", label: "Units of measure", subtitle: "Tap to manage", Icon: UnitOfMeasureIcon },
@@ -44,6 +47,7 @@ const ROWS: RowConfig[] = [
 export function PlanUsageSection({
   subscription,
   onManageMembers,
+  onManageTitles,
   onManageLocations,
   onManageItems,
   onManageUnitsOfMeasure,
@@ -52,6 +56,7 @@ export function PlanUsageSection({
 
   const onPressByKey: Record<string, () => void> = {
     members: onManageMembers,
+    titles: onManageTitles,
     locations: onManageLocations,
     items: onManageItems,
     units_of_measure: onManageUnitsOfMeasure,
