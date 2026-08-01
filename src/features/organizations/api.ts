@@ -2,10 +2,13 @@ import { apiClient } from "@/api/client";
 
 import type {
   AlertSummary,
+  CreateMemberTitleRequest,
   CreateOrganizationRequest,
+  MemberTitle,
   Organization,
   Paginated,
   Subscription,
+  UpdateMemberTitleRequest,
 } from "./types";
 
 /** List the current user's organizations (paginated, membership-scoped). */
@@ -43,4 +46,59 @@ export async function fetchAlertSummary(orgId: string): Promise<AlertSummary> {
     `/api/organizations/${orgId}/alerts/summary/`,
   );
   return data;
+}
+
+/**
+ * List an organization's titles (paginated, ordered by name). `search` is a
+ * case-insensitive substring match on the name, sent only when non-empty.
+ *
+ * `page_size: 100` rather than paging: titles are plan-capped, so one page
+ * covers every org — the same call shape as `fetchUnitTypes`.
+ */
+export async function fetchTitles(
+  orgId: string,
+  search = "",
+): Promise<Paginated<MemberTitle>> {
+  const { data } = await apiClient.get<Paginated<MemberTitle>>(
+    `/api/organizations/${orgId}/titles/`,
+    { params: { page_size: 100, ...(search ? { search } : {}) } },
+  );
+  return data;
+}
+
+/** Create a title (admin only). A duplicate name or the plan cap returns 400. */
+export async function createTitle(
+  orgId: string,
+  payload: CreateMemberTitleRequest,
+): Promise<MemberTitle> {
+  const { data } = await apiClient.post<MemberTitle>(
+    `/api/organizations/${orgId}/titles/`,
+    payload,
+  );
+  return data;
+}
+
+/** Rename a title (admin only). PATCH — `name` is the only writable field. */
+export async function updateTitle(
+  orgId: string,
+  titleId: string,
+  payload: UpdateMemberTitleRequest,
+): Promise<MemberTitle> {
+  const { data } = await apiClient.patch<MemberTitle>(
+    `/api/organizations/${orgId}/titles/${titleId}/`,
+    payload,
+  );
+  return data;
+}
+
+/**
+ * Delete a title (admin only). The M2M cascade removes it from every member who
+ * held it, so — unlike unit types and units of measure — this never 409s on
+ * references.
+ */
+export async function deleteTitle(
+  orgId: string,
+  titleId: string,
+): Promise<void> {
+  await apiClient.delete(`/api/organizations/${orgId}/titles/${titleId}/`);
 }
