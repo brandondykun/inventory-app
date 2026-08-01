@@ -4,6 +4,7 @@ import {
   fetchAlertSummary,
   fetchOrganizations,
   fetchSubscription,
+  fetchTitles,
 } from "./api";
 
 /** Feature-namespaced query keys — reads and invalidations share these. */
@@ -16,6 +17,8 @@ export const organizationKeys = {
     [...organizationKeys.all, "subscription", orgId] as const,
   alertSummary: (orgId: string) =>
     [...organizationKeys.all, "alert-summary", orgId] as const,
+  titles: (orgId: string, search = "") =>
+    [...organizationKeys.all, "titles", orgId, search] as const,
 };
 
 /**
@@ -52,6 +55,21 @@ export function useOrgAlertSummaryQuery(orgId: string | undefined) {
   return useQuery({
     queryKey: organizationKeys.alertSummary(orgId ?? ""),
     queryFn: () => fetchAlertSummary(orgId as string),
+    enabled: !!orgId,
+  });
+}
+
+/**
+ * The active org's titles. `search` is part of the key so each term caches
+ * apart, and every term shares the `["organizations", "titles", orgId]` prefix
+ * that the write mutations invalidate. Idle until `orgId` is known, mirroring
+ * the other org queries. Readable by any member — no role gate here; the write
+ * affordances are gated in the UI instead.
+ */
+export function useTitlesQuery(orgId: string | undefined, search = "") {
+  return useQuery({
+    queryKey: organizationKeys.titles(orgId ?? "", search),
+    queryFn: () => fetchTitles(orgId as string, search),
     enabled: !!orgId,
   });
 }
