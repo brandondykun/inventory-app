@@ -181,12 +181,21 @@ Pass `onManageTitles={() => router.push("/titles")}`.
 ### `src/components/icons.ts` + `.ai/skills/nomenclature/SKILL.md`
 
 - `TitleIcon: AppIcon = IdCard` (organization/plan block, beside `MembersIcon`).
-- `InfoIcon: AppIcon = Info` (UI affordance, beside `EditIcon` /
-  `OverflowMenuIcon`).
 - Nomenclature skill: a **Title** row in the terminology table ("an org-defined
   descriptive label a member can hold; carries no permissions, unrelated to
-  role"; lowercase in prose) and both icons in the icon table — added in the
+  role"; lowercase in prose) and `TitleIcon` in the icon table — added in the
   same change, per that skill's own rule.
+- The header's `Info` glyph is **not** registered. The registry holds domain
+  concepts; generic UI glyphs are imported from lucide directly at the call site
+  (as `UnitTypesManagerScreen` does with `Plus`, and the sheets with `X` /
+  `Trash2`).
+
+### `src/app/subscription-gate.tsx`
+
+Add `"titles"` to the hand-maintained `COUNTED_RESOURCES` array (line 18). It is
+typed `CountedResource[]`, not a `Record`, so the compiler will **not** flag the
+omission — and without it `isCountedResource("titles")` returns false and the
+gate rejects its own param.
 
 ### `src/features/organizations/subscription-gate-copy.ts`
 
