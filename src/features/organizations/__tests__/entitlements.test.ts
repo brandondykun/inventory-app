@@ -15,6 +15,7 @@ const DEFAULT_LIMITS: Record<LimitedResource, number | null> = {
   locations: 2,
   items: 25,
   members: 3,
+  titles: 5,
   subdivisions: 5,
   items_per_unit: 15,
   units_of_measure: 10,
@@ -25,6 +26,7 @@ const DEFAULT_USAGE: Record<CountedResource, number> = {
   locations: 1,
   items: 1,
   members: 1,
+  titles: 1,
   units_of_measure: 1,
   unit_types: 1,
 };

@@ -9,6 +9,7 @@ function makeSub(over: Partial<Subscription> = {}): Subscription {
       locations: 1,
       items: 25,
       members: 3,
+      titles: 10,
       units_of_measure: 5,
       unit_types: 2,
       subdivisions: 2,
@@ -18,6 +19,7 @@ function makeSub(over: Partial<Subscription> = {}): Subscription {
       locations: 1,
       items: 18,
       members: 3,
+      titles: 4,
       units_of_measure: 4,
       unit_types: 2,
     },
@@ -43,6 +45,14 @@ describe("usageRow", () => {
     const sub = makeSub({ limits: { ...base.limits, items: null } });
     const row = usageRow(sub, "items");
     expect(row.capLabel).toBe("∞");
+    expect(row.atLimit).toBe(false);
+  });
+
+  it("reads the titles row like any other counted resource", () => {
+    const row = usageRow(makeSub(), "titles");
+    expect(row.used).toBe(4);
+    expect(row.limit).toBe(10);
+    expect(row.capLabel).toBe("10");
     expect(row.atLimit).toBe(false);
   });
 });

@@ -43,4 +43,11 @@ describe("resolveGateCopy", () => {
     expect(types.title).toBe("Unit-type limit reached");
     expect(types.body).toContain("unit types");
   });
+
+  it("returns default copy for titles", () => {
+    const titles = resolveGateCopy("titles");
+    expect(titles.title).toBe("Title limit reached");
+    expect(titles.body).toContain("titles");
+    expect(titles.upgradeLabel).toBe("Upgrade plan");
+  });
 });

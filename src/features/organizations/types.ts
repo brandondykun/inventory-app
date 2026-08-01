@@ -33,6 +33,28 @@ export interface Organization {
   updated_at: string; // ISO 8601
 }
 
+/**
+ * An org-defined descriptive label a member can hold — "EMT", "Paramedic".
+ * Purely descriptive: it carries no permissions and is unrelated to `OrgRole`.
+ * Names are unique per-org, case-insensitively; the API enforces that.
+ *
+ * The list response carries every field, so there's no reason to retrieve one.
+ */
+export interface MemberTitle {
+  id: string; // UUID
+  name: string;
+}
+
+/** Request body for creating a title. */
+export interface CreateMemberTitleRequest {
+  name: string;
+}
+
+/** Request body for renaming a title (PATCH). `name` is the only writable field. */
+export interface UpdateMemberTitleRequest {
+  name?: string;
+}
+
 /** DRF page-number pagination envelope. */
 export interface Paginated<T> {
   count: number;
@@ -62,6 +84,7 @@ export type CountedResource =
   | "locations"
   | "items"
   | "members"
+  | "titles"
   | "units_of_measure"
   | "unit_types";
 

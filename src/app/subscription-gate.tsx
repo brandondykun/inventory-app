@@ -19,6 +19,7 @@ const COUNTED_RESOURCES: CountedResource[] = [
   "locations",
   "items",
   "members",
+  "titles",
   "units_of_measure",
   "unit_types",
 ];

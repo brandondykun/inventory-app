@@ -21,6 +21,10 @@ const DEFAULTS: Record<CountedResource, Pick<GateCopy, "title" | "body">> = {
     title: "Member limit reached",
     body: "You've reached the number of members your plan allows. Upgrade to invite more.",
   },
+  titles: {
+    title: "Title limit reached",
+    body: "You've reached the number of titles your plan allows. Upgrade to add more.",
+  },
   units_of_measure: {
     title: "Unit-of-measure limit reached",
     body: "You've reached the number of units of measure your plan allows. Upgrade to add more.",
