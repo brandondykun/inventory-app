@@ -24,6 +24,7 @@ here rather than inventing a one-off.
 | The ideal stock list for a unit | **Par Template** | Proper noun, title-case. |
 | A subdivision of a unit (shelf, bin, drawer) | **subunit** | Current code/UI copy uses the hyphenated "sub-unit"; treat "subunit" as canonical and migrate copy as you touch it. |
 | A top-level inventory unit | **Location** | Provisional — kept as "Location" for now, may be renamed later. |
+| An org-defined descriptive label a member can hold | **title** | Lowercase in prose ("add a title"); "Titles" as a screen/section label. Purely descriptive — carries no permissions and is unrelated to a member's role. |
 
 ## Icons
 
@@ -63,6 +64,7 @@ import { ItemIcon } from "@/components/icons";
 | No items (empty location) | `NoItemsIcon` | `TagX` (shared with remove-item) |
 | Team members | `MembersIcon` | `Users` |
 | Plan / billing | `PlanIcon` | `Award` |
+| Title (member title) | `TitleIcon` | `IdCard` |
 | Sub-unit type | `UnitTypeIcon` | `Box` |
 | Unit of measure | `UnitOfMeasureIcon` | `Ruler` |
 

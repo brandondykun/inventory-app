@@ -25,6 +25,7 @@ import {
   Folder,
   FolderMinus,
   FolderPlus,
+  IdCard,
   MapPin,
   MoreVertical,
   NotebookText,
@@ -88,5 +89,7 @@ export const NoItemsIcon: AppIcon = TagX;
 // Organization / plan management
 export const MembersIcon: AppIcon = Users;
 export const PlanIcon: AppIcon = Award;
+/** A title — an org-defined descriptive label a member can hold ("EMT"). */
+export const TitleIcon: AppIcon = IdCard;
 export const UnitTypeIcon: AppIcon = Box;
 export const UnitOfMeasureIcon: AppIcon = Ruler;
