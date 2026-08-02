@@ -118,17 +118,26 @@ export function MyTitlesScreen() {
   }, [membership, selected]);
 
   const selectedIds = selected ?? assigned;
-  const dirty = selected !== null && !sameTitleSet(selected, assigned);
+  // Members and titles queries race independently. A tap landing before
+  // membership loads would set `selected` non-null with an empty `assigned`,
+  // making dirty true and rendering Save with an unresolved user id. Additionally,
+  // once `selected` is non-null, the seeding effect's guard prevents it from ever
+  // running, losing already-held titles. The `toggle` guard and `!!membership`
+  // check below close this: toggle can't go non-null before seeding, and the
+  // invariant is explicit in the code rather than only implied by timing.
+  const dirty = !!membership && selected !== null && !sameTitleSet(selected, assigned);
 
   const saveMutation = useUpdateMyTitlesMutation(orgId, membership?.user.id);
 
-  const toggle = (id: string) =>
+  const toggle = (id: string) => {
+    if (!membership) return;
     setSelected((prev) => {
       const base = prev ?? assigned;
       return base.includes(id)
         ? base.filter((titleId) => titleId !== id)
         : [...base, id];
     });
+  };
 
   const goBack = () => {
     if (router.canGoBack()) router.back();
