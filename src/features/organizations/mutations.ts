@@ -4,10 +4,12 @@ import {
   createOrganization,
   createTitle,
   deleteTitle,
+  updateMemberTitles,
   updateTitle,
 } from "./api";
 import { organizationKeys } from "./queries";
 import type {
+  AssignMemberTitlesRequest,
   CreateMemberTitleRequest,
   CreateOrganizationRequest,
   UpdateMemberTitleRequest,
@@ -85,5 +87,28 @@ export function useDeleteTitleMutation(orgId: string | undefined) {
         queryKey: organizationKeys.subscription(orgId ?? ""),
       });
     },
+  });
+}
+
+/**
+ * Replace the signed-in user's own titles in the active org.
+ *
+ * Invalidates the members list and **nothing else**: assigning an existing title
+ * creates and destroys nothing, so org-wide title usage is unchanged and the
+ * subscription cache must be left alone (an invalidation here would refetch plan
+ * usage on every save for no reason).
+ */
+export function useUpdateMyTitlesMutation(
+  orgId: string | undefined,
+  userId: string | undefined,
+) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: AssignMemberTitlesRequest) =>
+      updateMemberTitles(orgId as string, userId as string, payload),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: organizationKeys.members(orgId ?? ""),
+      }),
   });
 }

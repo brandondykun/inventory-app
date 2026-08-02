@@ -1,11 +1,17 @@
+import { useMemo } from "react";
+
 import { useQuery } from "@tanstack/react-query";
+
+import { useAuth } from "@/features/auth";
 
 import {
   fetchAlertSummary,
+  fetchMembers,
   fetchOrganizations,
   fetchSubscription,
   fetchTitles,
 } from "./api";
+import { findMyMembership } from "./membership";
 
 /** Feature-namespaced query keys — reads and invalidations share these. */
 export const organizationKeys = {
@@ -17,6 +23,8 @@ export const organizationKeys = {
     [...organizationKeys.all, "subscription", orgId] as const,
   alertSummary: (orgId: string) =>
     [...organizationKeys.all, "alert-summary", orgId] as const,
+  members: (orgId: string) =>
+    [...organizationKeys.all, "members", orgId] as const,
   titles: (orgId: string, search = "") =>
     [...organizationKeys.all, "titles", orgId, search] as const,
 };
@@ -72,4 +80,35 @@ export function useTitlesQuery(orgId: string | undefined, search = "") {
     queryFn: () => fetchTitles(orgId as string, search),
     enabled: !!orgId,
   });
+}
+
+/**
+ * The active org's members. One page of up to 100 (see `fetchMembers`). Idle
+ * until `orgId` is known, mirroring the other org queries. Readable by any
+ * member — no role gate here.
+ */
+export function useMembersQuery(orgId: string | undefined) {
+  return useQuery({
+    queryKey: organizationKeys.members(orgId ?? ""),
+    queryFn: () => fetchMembers(orgId as string),
+    enabled: !!orgId,
+  });
+}
+
+/**
+ * The signed-in user's own membership in the active org — identity plus the
+ * titles they hold there.
+ *
+ * Deliberately layered over `useMembersQuery` rather than fetching separately:
+ * the API exposes no `/members/me/`, so this is a lookup over the one members
+ * cache entry. Every consumer therefore shares a single request.
+ */
+export function useMyMembershipQuery(orgId: string | undefined) {
+  const { user } = useAuth();
+  const query = useMembersQuery(orgId);
+  const membership = useMemo(
+    () => findMyMembership(query.data?.results, user?.id),
+    [query.data, user?.id],
+  );
+  return { ...query, membership };
 }
