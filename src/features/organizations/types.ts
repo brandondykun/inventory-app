@@ -55,6 +55,42 @@ export interface UpdateMemberTitleRequest {
   name?: string;
 }
 
+/**
+ * A membership's stored role. Deliberately narrower than `OrgRole`: there is no
+ * `"owner"` here, because ownership is an FK on the organization rather than a
+ * value on the membership row.
+ */
+export type MembershipRole = "admin" | "member";
+
+/** Compact user representation embedded in member and invite payloads. */
+export interface MemberUser {
+  id: string; // UUID
+  email: string;
+  first_name: string;
+  last_name: string;
+}
+
+/**
+ * One user's membership in an organization, with the titles they hold there.
+ * Titles are descriptive only — they carry no permissions (see `MemberTitle`).
+ */
+export interface Membership {
+  id: string; // UUID
+  user: MemberUser;
+  role: MembershipRole;
+  titles: MemberTitle[];
+  created_at: string; // ISO 8601
+}
+
+/**
+ * Request body for `PUT …/members/<user_id>/titles/`. The endpoint **replaces**
+ * the member's whole title set — there is no add/remove delta — so this must
+ * always carry the complete final list of title ids.
+ */
+export interface AssignMemberTitlesRequest {
+  titles: string[]; // title UUIDs
+}
+
 /** DRF page-number pagination envelope. */
 export interface Paginated<T> {
   count: number;

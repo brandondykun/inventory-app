@@ -2,8 +2,10 @@ import { apiClient } from "@/api/client";
 
 import type {
   AlertSummary,
+  AssignMemberTitlesRequest,
   CreateMemberTitleRequest,
   CreateOrganizationRequest,
+  Membership,
   MemberTitle,
   Organization,
   Paginated,
@@ -102,4 +104,39 @@ export async function deleteTitle(
   titleId: string,
 ): Promise<void> {
   await apiClient.delete(`/api/organizations/${orgId}/titles/${titleId}/`);
+}
+
+/**
+ * List an organization's members (paginated). Readable by any member.
+ *
+ * `page_size: 100` rather than paging — the same single-page call shape as
+ * `fetchTitles`. One page covers every plan-capped org; an unlimited plan with
+ * more than 100 members would need real paging, which this does not handle.
+ */
+export async function fetchMembers(
+  orgId: string,
+): Promise<Paginated<Membership>> {
+  const { data } = await apiClient.get<Paginated<Membership>>(
+    `/api/organizations/${orgId}/members/`,
+    { params: { page_size: 100 } },
+  );
+  return data;
+}
+
+/**
+ * Replace a member's title set (PUT — the whole set, not a delta). The API
+ * allows this for an org admin *or the member themselves*, which is what makes
+ * self-service assignment possible: titles carry no permissions. An unknown or
+ * foreign title id returns 400.
+ */
+export async function updateMemberTitles(
+  orgId: string,
+  userId: string,
+  payload: AssignMemberTitlesRequest,
+): Promise<Membership> {
+  const { data } = await apiClient.put<Membership>(
+    `/api/organizations/${orgId}/members/${userId}/titles/`,
+    payload,
+  );
+  return data;
 }
