@@ -8,6 +8,7 @@ import { getErrorMessage } from "@/lib/api-error";
 
 import { AlertsSummaryCard } from "../components/AlertsSummaryCard";
 import { CurrentPlanCard } from "../components/CurrentPlanCard";
+import { MyMembershipCard } from "../components/MyMembershipCard";
 import { PlanUsageSection } from "../components/PlanUsageSection";
 import { UnitTypesUsageSection } from "../components/UnitTypesUsageSection";
 import { useActiveOrganization } from "../hooks";
@@ -94,6 +95,7 @@ export function OrganizationScreen() {
             isError={alertsQuery.isError}
             onPress={() => router.push("/alerts")}
           />
+          <MyMembershipCard onPress={() => router.push("/my-titles")} />
           <CurrentPlanCard
             planName={subscription.plan.name}
             onPress={() => router.push("/manage-plan")}
