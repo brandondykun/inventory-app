@@ -1,7 +1,7 @@
 import { FlashList } from "@shopify/flash-list";
 import { Stack, useRouter } from "expo-router";
-import { Check } from "lucide-react-native";
-import { useEffect, useMemo, useState } from "react";
+import { Check, ChevronLeft } from "lucide-react-native";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -17,6 +17,10 @@ import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import { useThemeColors } from "@/hooks/useThemeColors";
 import { getErrorMessage } from "@/lib/api-error";
 
+import {
+  DiscardChangesSheet,
+  type DiscardChangesSheetRef,
+} from "../components/DiscardChangesSheet";
 import { useActiveOrganization } from "../hooks";
 import { sameTitleSet, titleIdsOf } from "../membership";
 import { useUpdateMyTitlesMutation } from "../mutations";
@@ -144,6 +148,16 @@ export function MyTitlesScreen() {
     else router.replace("/");
   };
 
+  const discardSheetRef = useRef<DiscardChangesSheetRef>(null);
+
+  // Guards the header back button only. Android hardware back and browser back
+  // are not intercepted: `usePreventRemove` isn't in expo-router's public API,
+  // and losing an unsaved staged selection is non-destructive.
+  const onBack = () => {
+    if (dirty) discardSheetRef.current?.present();
+    else goBack();
+  };
+
   const onSave = () =>
     saveMutation.mutate(
       { titles: selectedIds },
@@ -162,6 +176,17 @@ export function MyTitlesScreen() {
       <Stack.Screen
         options={{
           title: "My titles",
+          headerLeft: () => (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Back"
+              hitSlop={8}
+              onPress={onBack}
+              className="p-1 active:opacity-60"
+            >
+              <ChevronLeft size={24} color={colors.textMain} />
+            </Pressable>
+          ),
           // Save appears only once the selection actually differs — a Save that
           // is always present but usually a no-op invites pointless writes.
           headerRight: () =>
@@ -264,6 +289,8 @@ export function MyTitlesScreen() {
           />
         </View>
       )}
+
+      <DiscardChangesSheet ref={discardSheetRef} onDiscard={goBack} />
     </View>
   );
 }
