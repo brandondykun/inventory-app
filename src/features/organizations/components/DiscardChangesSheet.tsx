@@ -36,8 +36,7 @@ export function DiscardChangesSheet({
       <View className="gap-4" style={{ paddingBottom: insets.bottom }}>
         <View className="gap-1">
           <Text variant="title">Discard changes?</Text>
-          {/* eslint-disable-next-line react/no-unescaped-entities */}
-          <Text tone="muted">Your title selection hasn't been saved.</Text>
+          <Text tone="muted">Your title selection hasn’t been saved.</Text>
         </View>
         <View className="flex-row gap-3">
           <View className="flex-1">
