@@ -51,20 +51,25 @@ function SelectedCountHeader({ count }: { count: number }) {
 function SelectableTitleRow({
   title,
   selected,
+  disabled,
   onToggle,
 }: {
   title: MemberTitle;
   selected: boolean;
+  disabled: boolean;
   onToggle: () => void;
 }) {
   const colors = useThemeColors();
   return (
     <Pressable
       accessibilityRole="checkbox"
-      accessibilityState={{ checked: selected }}
+      accessibilityState={{ disabled, checked: selected }}
       accessibilityLabel={title.name}
+      disabled={disabled}
       onPress={onToggle}
-      className="flex-row items-center gap-3 px-4 py-3 active:opacity-60"
+      className={`flex-row items-center gap-3 px-4 py-3 ${
+        disabled ? "opacity-50" : "active:opacity-60"
+      }`}
     >
       <Text className="flex-1" numberOfLines={1}>
         {title.name}
@@ -129,7 +134,8 @@ export function MyTitlesScreen() {
   // running, losing already-held titles. The `toggle` guard and `!!membership`
   // check below close this: toggle can't go non-null before seeding, and the
   // invariant is explicit in the code rather than only implied by timing.
-  const dirty = !!membership && selected !== null && !sameTitleSet(selected, assigned);
+  const dirty =
+    !!membership && selected !== null && !sameTitleSet(selected, assigned);
 
   const saveMutation = useUpdateMyTitlesMutation(orgId, membership?.user.id);
 
@@ -221,6 +227,17 @@ export function MyTitlesScreen() {
             onPress={() => membershipQuery.refetch()}
           />
         </View>
+      ) : !membershipQuery.isPending && !membership ? (
+        <View className="flex-1 items-center justify-center gap-3 px-6">
+          <Text tone="muted" className="text-center">
+            We couldn’t find your membership in this organization.
+          </Text>
+          <Button
+            variant="secondary"
+            label="Try again"
+            onPress={() => membershipQuery.refetch()}
+          />
+        </View>
       ) : (
         <View className="w-full max-w-2xl flex-1 self-center">
           <StickySearchBar
@@ -229,6 +246,9 @@ export function MyTitlesScreen() {
             placeholder="Search titles"
             scrollY={scrollY}
           />
+          {selected !== null ? (
+            <SelectedCountHeader count={selectedIds.length} />
+          ) : null}
           <FlashList
             data={titles}
             keyExtractor={(title) => title.id}
@@ -236,17 +256,14 @@ export function MyTitlesScreen() {
               <SelectableTitleRow
                 title={item}
                 selected={selectedIds.includes(item.id)}
+                disabled={!membership}
                 onToggle={() => toggle(item.id)}
               />
             )}
             ItemSeparatorComponent={TitleRowSeparator}
-            ListHeaderComponent={
-              titles.length > 0 ? (
-                <SelectedCountHeader count={selectedIds.length} />
-              ) : null
-            }
             ListEmptyComponent={
-              (titlesQuery.isPending || membershipQuery.isPending) && !!orgId ? (
+              (titlesQuery.isPending || membershipQuery.isPending) &&
+              !!orgId ? (
                 <View className="items-center py-12">
                   <ActivityIndicator color={colors.primary} />
                 </View>
@@ -270,8 +287,12 @@ export function MyTitlesScreen() {
                       : "No titles in this organization yet."}
                   </Text>
                   {debounced ? null : (
-                    <Text variant="bodySmall" tone="muted" className="text-center">
-                      An admin adds titles in the Titles manager.
+                    <Text
+                      variant="bodySmall"
+                      tone="muted"
+                      className="text-center"
+                    >
+                      An admin adds titles from the Titles screen.
                     </Text>
                   )}
                 </View>

@@ -41,7 +41,7 @@ export function DiscardChangesSheet({
         <View className="flex-row gap-3">
           <View className="flex-1">
             <Button
-              variant="secondary"
+              variant="tonal"
               label="Keep editing"
               onPress={() => sheetRef.current?.dismiss()}
             />

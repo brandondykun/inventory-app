@@ -1,7 +1,10 @@
 import { findMyMembership, sameTitleSet, titleIdsOf } from "../membership";
 import type { Membership } from "../types";
 
-function membership(userId: string, titles: { id: string; name: string }[]): Membership {
+function membership(
+  userId: string,
+  titles: { id: string; name: string }[],
+): Membership {
   return {
     id: `membership-${userId}`,
     user: {
@@ -27,11 +30,15 @@ describe("findMyMembership", () => {
   });
 
   it("returns undefined when no membership matches", () => {
-    expect(findMyMembership([membership("user-2", [])], "user-1")).toBeUndefined();
+    expect(
+      findMyMembership([membership("user-2", [])], "user-1"),
+    ).toBeUndefined();
   });
 
   it("returns undefined without a user id", () => {
-    expect(findMyMembership([membership("user-1", [])], undefined)).toBeUndefined();
+    expect(
+      findMyMembership([membership("user-1", [])], undefined),
+    ).toBeUndefined();
   });
 
   it("returns undefined for a missing or empty list", () => {
